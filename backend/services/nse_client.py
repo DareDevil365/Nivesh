@@ -14,10 +14,10 @@ from services.nse_stock_master import NSE_MASTER_LIST
 
 logger = logging.getLogger(__name__)
 
-API = "https://www.nseindia.com/api/"
-INDUSTRY_URL = "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv"
-STOCK_LIST_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
-SYMBOL_CHANGE_URL = "https://nsearchives.nseindia.com/content/equities/symbolchange.csv"
+API = "https://www.nseindia.in/api/"  # the NSE sends the old .com address here
+INDUSTRY_URL = "https://nsearchives.nseindia.in/content/indices/ind_nifty500list.csv"
+STOCK_LIST_URL = "https://nsearchives.nseindia.in/content/equities/EQUITY_L.csv"
+SYMBOL_CHANGE_URL = "https://nsearchives.nseindia.in/content/equities/symbolchange.csv"
 FILE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in"}
 MAX_FILE_BYTES = 12 * 1024 * 1024
 HEADERS = {"user-agent": "Mozilla/5.0", "accept-language": "en-IN,en"}
@@ -153,6 +153,23 @@ def get_pledge(ticker: str) -> Optional[Dict[str, Any]]:
     return None if pct is None else {"pledged_pct": round(pct, 2), "as_of": parse_date(rows[0].get("shp"))}
 
 
+def _insider(path: str, ticker: Optional[str], start: date, end: date) -> List[Dict[str, Any]]:
+    params = {"index": "equities", "from_date": f"{start:%d-%m-%Y}", "to_date": f"{end:%d-%m-%Y}"}
+    data = _api(path, {**params, "symbol": bare_symbol(ticker)} if ticker else params, ttl=3 * 3600)
+    rows = data.get("data") if isinstance(data, dict) else None
+    return rows if isinstance(rows, list) else []
+
+
+def get_insider_files(ticker: Optional[str], start: date, end: date) -> List[Dict[str, Any]]:
+    """Insider filings since late April 2026, newest first, for one company or for all. The trades are inside each file."""
+    return _insider("corporates-pit-gg", ticker, start, end)
+
+
+def get_old_insider_trades(ticker: str, start: date, end: date) -> List[Dict[str, Any]]:
+    """Insider trades up to early May 2026."""
+    return _insider("corporates-pit", ticker, start, end)
+
+
 def get_shareholding_files(ticker: str) -> List[Dict[str, Any]]:
     rows = _api("corporate-share-holdings-master", {"index": "equities", "symbol": bare_symbol(ticker)}, ttl=6 * 3600)
     return rows if isinstance(rows, list) else []
@@ -214,6 +231,7 @@ def get_annual_reports(ticker: str) -> List[Dict[str, Any]]:
 def download_filing(url: str, max_bytes: int = MAX_FILE_BYTES) -> bytes:
     if urlsplit(url).scheme != "https" or urlsplit(url).hostname not in FILE_HOSTS:
         raise ValueError("Only filings hosted by the NSE can be opened.")
+    url = url.replace("https://nsearchives.nseindia.com/", "https://nsearchives.nseindia.in/", 1)  # links saved before the move
     try:
         with httpx.stream("GET", url, headers=HEADERS, timeout=30) as response:
             response.raise_for_status()

@@ -58,7 +58,7 @@ def get_detail(symbol: str, series: str) -> Dict[str, Any]:
         "lead_managers": info.get("Book Running Lead Managers") or None, "demand": demand, "updated": category.get("updateTime"),
         "documents": [
             {"label": label, "url": info[title]} for title, label in DOCUMENTS.items()
-            if info.get(title, "").startswith("https://nsearchives.nseindia.")
+            if info.get(title, "").startswith(("https://nsearchives.nseindia.in/", "https://nsearchives.nseindia.com/"))
         ],
     }
 

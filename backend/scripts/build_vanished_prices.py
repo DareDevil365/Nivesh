@@ -40,8 +40,8 @@ def download(folder: Path, days: pd.DatetimeIndex) -> None:
 
     def one(day: pd.Timestamp) -> None:
         path = folder / f"{day:%Y%m%d}.csv"
-        url = (f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip" if day >= NEW_FORMAT else
-               f"https://nsearchives.nseindia.com/content/historical/EQUITIES/{day:%Y}/{day:%b}/cm{day:%d%b%Y}bhav.csv.zip".replace(f"{day:%b}", f"{day:%b}".upper()))
+        url = (f"https://nsearchives.nseindia.in/content/cm/BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip" if day >= NEW_FORMAT else
+               f"https://nsearchives.nseindia.in/content/historical/EQUITIES/{day:%Y}/{day:%b}/cm{day:%d%b%Y}bhav.csv.zip".replace(f"{day:%b}", f"{day:%b}".upper()))
         for attempt in range(3):
             try:
                 response = client.get(url)

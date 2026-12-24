@@ -11,6 +11,7 @@ import StockChart from "@/components/StockChart";
 import DCFCalculator from "@/components/DCFCalculator";
 import ResearchDigestCard from "@/components/ResearchDigestCard";
 import { FinancialStatements } from "@/components/FinancialStatements";
+import { InsiderTrades } from "@/components/InsiderTrades";
 import { ShareholdingChart } from "@/components/ShareholdingChart";
 import { PeerComparison } from "@/components/PeerComparison";
 import QuarterlyResults from "@/components/QuarterlyResults";
@@ -81,7 +82,7 @@ const GROUPS = [
   { label: "News", tabs: [["news", "News and filings"], ["research", "Research digest"]] },
   { label: "Financials", tabs: [["financials", "Yearly accounts"], ["quarterly", "Quarterly"], ["balance-sheet", "Balance sheet"], ["ratios", "Key ratios"]] },
   { label: "Valuation", tabs: [["valuation", "Fair value"], ["growth", "Growth and forecasts"], ["peers", "Peers"]] },
-  { label: "Business", tabs: [["supply-chain", "Supply chain"], ["shareholding", "Shareholding"], ["forensic", "Accounting risk"]] },
+  { label: "Business", tabs: [["supply-chain", "Supply chain"], ["shareholding", "Owners and insiders"], ["forensic", "Accounting risk"]] },
 ];
 const PANEL = "bg-surface border border-border rounded-card p-4 md:p-5";
 const ACTION = "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-medium text-neutralText hover:border-accent transition-colors";
@@ -112,6 +113,12 @@ export default function StockDashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [aboutExpanded, setAboutExpanded] = useState(false);
+
+  // A link can open one section, such as ?tab=shareholding.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("tab");
+    if (GROUPS.some((g) => g.tabs.some(([id]) => id === asked))) setActiveTab(asked as string);
+  }, [ticker]);
 
   useEffect(() => {
     async function fetchData() {
@@ -397,7 +404,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
 
           {activeTab === "forensic" && <ForensicRiskCard ticker={company.ticker} />}
 
-          {activeTab === "shareholding" && <ShareholdingChart ticker={company.ticker} />}
+          {activeTab === "shareholding" && <div className="space-y-6"><InsiderTrades ticker={company.ticker} /><ShareholdingChart ticker={company.ticker} /></div>}
 
           {activeTab === "research" && <ResearchDigestCard ticker={company.ticker} />}
         </div>

@@ -3,7 +3,9 @@ from pydantic import BaseModel, Field
 from typing import Any, Dict
 
 from routers.backtest import execute_backtest
+from routers.signals import _run
 from services import local_store
+from services.insider_trades import get_buying, get_insider_trades
 from services.pseudo_brain import get_company_research_notes
 
 router = APIRouter(tags=["research"])
@@ -29,12 +31,11 @@ def get_documents(ticker: str):
 
 @router.get("/api/companies/{ticker}/insider-activity")
 def get_insider_activity(ticker: str):
-    symbol_bare = ticker.upper().replace(".NS", "").replace(".BO", "")
-    return {
-        "ticker": ticker,
-        "source_url": f"https://www.nseindia.com/companies-listing/corporate-filings-insider-disclosures?symbol={symbol_bare}",
-        "message": "Insider trades are not read here yet. The link opens the NSE's own list."
-    }
+    return _run(lambda: get_insider_trades(ticker))
+
+@router.get("/api/insiders/buying")
+def get_insider_buying():
+    return _run(get_buying)
 
 @router.get("/api/leaderboard")
 def get_saved_strategies():

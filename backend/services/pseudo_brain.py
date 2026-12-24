@@ -207,7 +207,7 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
     except Exception as e:
         logger.warning(f"Could not load profile for research flags ({ticker}): {e}")
 
-    nse_url = f"https://www.nseindia.com/companies-listing/corporate-filings-announcements?symbol={symbol_bare}"
+    nse_url = f"https://www.nseindia.in/companies-listing/corporate-filings-announcements?symbol={symbol_bare}"
     bse_url = f"https://www.bseindia.com/corporates/ann.html?scripcd={symbol_bare}&qtrid=99"
 
     return {

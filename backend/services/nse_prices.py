@@ -15,7 +15,7 @@ from services.nse_client import HEADERS
 
 logger = logging.getLogger(__name__)
 
-URL = "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{:%Y%m%d}_F_0000.csv.zip"
+URL = "https://nsearchives.nseindia.in/content/cm/BhavCopy_NSE_CM_0_0_0_{:%Y%m%d}_F_0000.csv.zip"
 DAYS = 8
 TOLERANCE = 0.005
 MAX_GAP_MOVE = 0.21  # a bigger move on an unconfirmed last day may be a split, so it is not filled

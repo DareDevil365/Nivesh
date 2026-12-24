@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { InsiderBuying } from "@/components/InsiderTrades";
 import { api } from "@/lib/api";
 import { errorText, Filing, rupees, shortDate, signed } from "@/lib/research";
 import FilingsList from "@/components/FilingsList";
@@ -236,6 +237,7 @@ export default function IdeasPage() {
           )}
         </>
       )}
+      <InsiderBuying />
     </div>
   );
 }

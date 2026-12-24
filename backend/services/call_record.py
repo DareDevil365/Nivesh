@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from services import ipo_research, ipo_service, local_store, market_table, nse_client
+from services import insider_trades, ipo_research, ipo_service, local_store, market_table, nse_client
 from services.price_store import get_prices
 from services.signal_engine import COST_PER_SIDE, TOP_N, get_snapshot, pick
 from services.snowflake import get_snowflake
@@ -20,7 +20,7 @@ from services.verdict import get_verdict
 
 logger = logging.getLogger(__name__)
 
-PAPER, SAMPLE, IPO, VISIT = "paper_month_v1", "sample_call_v1", "ipo_call_v1", "page_visit"
+PAPER, SAMPLE, IPO, INSIDER, VISIT = "paper_month_v1", "sample_call_v1", "ipo_call_v1", "insider_call_v1", "page_visit"
 SAMPLE_FROM, SAMPLE_STEP = 500, 10  # every 10th of the 500 largest companies, so nobody's taste decides which are judged
 PAUSE = 4  # seconds between companies, to stay polite to the data sources
 EVERY = 6 * 3600
@@ -84,11 +84,26 @@ def record_ipos() -> None:
             local_store.put(IPO, {"date": str(date.today()), "name": issue["name"], "sme": issue["sme"], "score": issue["score"], "good": issue["good"], "bad": issue["bad"]}, issue["symbol"])
 
 
+def record_insiders() -> None:
+    """Companies where insiders bought together, once every 90 days each, as in the past test."""
+    insider_trades.scan_market()
+    snap = get_snapshot()
+    last = {r["ticker"]: r["date"] for r in local_store.every(INSIDER)}
+    for item in insider_trades.get_buying()["items"]:
+        ticker = item["ticker"]
+        price = snap["close"].get(ticker)
+        if item["new"] or item["buyers"] < insider_trades.CLUSTER or price is None or pd.isna(price):
+            continue
+        if ticker not in last or (pd.Timestamp(snap["as_of"]) - pd.Timestamp(last[ticker])).days >= 90:
+            local_store.put(INSIDER, {"date": snap["as_of"], "ticker": ticker, "name": item["name"], "price": round(float(price), 2),
+                                      "buyers": item["buyers"], "net": item["net"]}, f"{snap['as_of']}:{ticker}")
+
+
 def record_all() -> None:
     if not _running.acquire(blocking=False):
         return
     try:
-        for step in (record_paper, record_ipos, record_sample):
+        for step in (record_paper, record_ipos, record_insiders, record_sample):
             try:
                 step()
             except Exception as error:
@@ -135,7 +150,10 @@ LABELS = (
 )
 
 
-def sample_result(rows: List[Dict[str, Any]], close: pd.DataFrame, index: pd.Series) -> List[Dict[str, Any]]:
+INSIDER_LABELS = (("3 or more insiders buying", lambda r: True),)
+
+
+def sample_result(rows: List[Dict[str, Any]], close: pd.DataFrame, index: pd.Series, labels=LABELS) -> List[Dict[str, Any]]:
     """For each label, how those companies did against the Nifty 50 after a fixed time."""
     close, index, leads = close.astype("float64").ffill(), index.astype("float64"), {}
     for row in rows:
@@ -146,7 +164,7 @@ def sample_result(rows: List[Dict[str, Any]], close: pd.DataFrame, index: pd.Ser
             path = close[row["ticker"]]
             leads[row["id"], name] = ((path.iloc[start + days] / path.iloc[start]) - index.iloc[start + days] / index.iloc[start]) * 100
     result = []
-    for label, fits in LABELS:
+    for label, fits in labels:
         chosen = [r for r in rows if fits(r)]
         item: Dict[str, Any] = {"label": label, "saved": len(chosen), "results": {}}
         for name in HORIZONS:
@@ -175,7 +193,7 @@ def get_record() -> Dict[str, Any]:
     close, index = data["close"], data["index"]
     months, sample, ipos = local_store.every(PAPER), local_store.every(SAMPLE), local_store.every(IPO)
     return {
-        "as_of": index.index[-1].strftime("%Y-%m-%d"), "paper": paper_result(months, close, index), "sample": sample_result(sample, close, index),
+        "as_of": index.index[-1].strftime("%Y-%m-%d"), "paper": paper_result(months, close, index), "sample": sample_result(sample, close, index) + sample_result(local_store.every(INSIDER), close, index, INSIDER_LABELS),
         "sample_start": min((r["date"] for r in sample), default=None), "ipos": ipo_result(ipos), "enough": ENOUGH,
         "pages": sorted(({"page": v["id"], "count": v["count"], "last": v["last"]} for v in local_store.every(VISIT)), key=lambda v: -v["count"]),
     }
@@ -183,4 +201,4 @@ def get_record() -> Dict[str, Any]:
 
 def export() -> Dict[str, Any]:
     """Everything saved, to keep a copy somewhere safe."""
-    return {"saved_on": str(date.today()), **{kind: local_store.every(kind) for kind in (PAPER, SAMPLE, IPO)}}
+    return {"saved_on": str(date.today()), **{kind: local_store.every(kind) for kind in (PAPER, SAMPLE, IPO, INSIDER)}}
