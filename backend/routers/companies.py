@@ -2,17 +2,23 @@ import math
 from fastapi import APIRouter, HTTPException, Query
 import pandas as pd
 from services.data_fetcher import (
+    get_annual_statements,
     get_company_profile,
+    normalize_ticker,
+    get_inr_rates,
+    get_price_history,
     get_chart_data,
     get_company_financials,
-    get_quarterly_results,
     get_historical_ratios,
-    get_company_shareholding,
 )
+from services.quarterly import get_quarterly_results
+from services.shareholding import get_shareholding
+from services.supply_chain import get_supply_chain
 from services.indicators import compute_indicators_df
 from services.screener_engine import get_peers
-from services.snowflake_calculator import generate_pros_and_cons, compute_snowflake_scores
-from services.nse_stock_master import search_stock_master
+from services.pros_cons import generate_pros_and_cons
+from services.snowflake import get_snowflake
+from services.stock_search import search
 
 def sanitize_nan_values(obj):
     if isinstance(obj, float):
@@ -25,23 +31,28 @@ def sanitize_nan_values(obj):
         return [sanitize_nan_values(v) for v in obj]
     return obj
 
+def _pledged_pct(ticker: str):
+    """Pledged share of the promoters' holding, from the NSE. None when it is not available."""
+    from services.nse_client import get_pledge
+    try:
+        pledge = get_pledge(normalize_ticker(ticker))
+    except ValueError:
+        return None
+    return pledge["pledged_pct"] if pledge else None
+
+
 router = APIRouter(prefix="/api/companies", tags=["companies"])
 
 
 @router.get("/search")
-def search_company_tickers(q: str = Query("", min_length=1)):
-    try:
-        results = search_stock_master(q)
-        return {"query": q, "results": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+def search_company_tickers(q: str = Query(..., min_length=1, max_length=80)):
+    return {"query": q, "results": search(q)}
 
 
 @router.get("/{ticker}")
 def get_company(ticker: str):
     try:
         profile = get_company_profile(ticker)
-        scores = compute_snowflake_scores(profile)
         pros, cons = generate_pros_and_cons(profile)
 
         fundamentals = {
@@ -49,17 +60,17 @@ def get_company(ticker: str):
             "pb": profile.get("pb"),
             "eps": profile.get("eps"),
             "book_value": profile.get("book_value"),
-            "face_value": profile.get("face_value", 10.0),
+            "face_value": profile.get("face_value"),
             "week_high_52": profile.get("week_high_52"),
             "week_low_52": profile.get("week_low_52"),
             "roe": profile.get("roe"),
             "roce": profile.get("roce"),
             "debt_equity": profile.get("debt_equity"),
-            "div_yield": profile.get("div_yield", 0.0),
-            "revenue_growth_3yr": profile.get("revenue_growth_3yr"),
-            "eps_growth_3yr": profile.get("eps_growth_3yr"),
+            "div_yield": profile.get("div_yield"),
+            "revenue_growth_yoy": profile.get("revenue_growth_yoy"),
+            "profit_growth_yoy": profile.get("profit_growth_yoy"),
             "promoter_holding": profile.get("promoter_holding"),
-            "pledged_shares_pct": profile.get("pledged_shares_pct", 0.0),
+            "pledged_shares_pct": profile.get("pledged_shares_pct"),
             "market_cap": profile.get("market_cap", 0.0),
             "market_cap_cr": profile.get("market_cap_cr", 0.0),
             "current_price": profile.get("current_price", 0.0),
@@ -72,7 +83,6 @@ def get_company(ticker: str):
 
         result = dict(profile)
         result["fundamentals"] = fundamentals
-        result["snowflake_scores"] = scores
         result["pros_cons"] = {"pros": pros, "cons": cons}
         result["pros"] = pros
         result["cons"] = cons
@@ -82,6 +92,14 @@ def get_company(ticker: str):
         raise HTTPException(status_code=404, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/{ticker}/snowflake")
+def get_company_snowflake(ticker: str):
+    try:
+        return sanitize_nan_values(get_snowflake(ticker, _pledged_pct(ticker)))
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @router.get("/{ticker}/chart")
@@ -169,44 +187,48 @@ def get_company_ratios(ticker: str):
 @router.get("/{ticker}/shareholding")
 def get_company_shareholding_endpoint(ticker: str):
     try:
-        return get_company_shareholding(ticker)
+        try:
+            data = get_shareholding(normalize_ticker(ticker))
+        except ValueError as error:
+            data = {"ticker": ticker, "quarters": [], "breakdown": [], "data_source": "unavailable", "message": str(error)}
+        from services.nse_client import get_promoter_history
+        try:
+            history = get_promoter_history(normalize_ticker(ticker))
+        except ValueError:
+            history = []
+        return {**data, "pledged_pct": _pledged_pct(ticker), "promoter_history": history}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/{ticker}/forensic")
 def get_company_forensic(ticker: str):
-    """Returns Ind AS Forensic Accounting Metrics (Altman Z'-Score, Beneish M-Score, Cash Conversion Cycle)."""
+    """Altman Z''-Score, Beneish M-Score and cash conversion cycle from annual statements."""
     try:
-        profile = get_company_profile(ticker)
+        profile = {**get_company_profile(ticker), "pledged_shares_pct": _pledged_pct(ticker)}
         from services.forensic_engine import compute_forensic_metrics
-        return compute_forensic_metrics(profile)
+        return compute_forensic_metrics(profile, get_annual_statements(ticker)["years"])
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/{ticker}/valuation-bands")
 def get_company_valuation_bands(ticker: str):
-    """Returns 5-Year Valuation Bands (PE/PB Median ± 1SD/2SD) and Reverse DCF Market Implied Growth."""
+    """Historical P/E and P/B bands, and the growth implied by the current price."""
     try:
-        profile = get_company_profile(ticker)
-        current_price = profile.get("current_price") or 100.0
-        pe = profile.get("pe") or 20.0
-        pb = profile.get("pb") or 3.0
-        from services.valuation_bands import compute_valuation_bands
-        return compute_valuation_bands(ticker, current_price, pe, pb)
+        from services.verdict import load_valuation
+        return load_valuation(ticker)["valuation"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/{ticker}/supply-chain")
 def get_company_supply_chain_endpoint(ticker: str):
-    """Returns Bloomberg SPLC-style Supply Chain & Value Chain Graph for Indian Equities."""
+    """Suppliers and customers from the latest annual report. The first request starts the reading."""
     try:
-        from services.supply_chain import get_company_supply_chain
-        return get_company_supply_chain(ticker)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return get_supply_chain(ticker)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 

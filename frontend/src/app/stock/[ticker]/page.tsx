@@ -3,11 +3,13 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
-import SnowflakeChart from "@/components/SnowflakeChart";
+import SnowflakeCard, { Snowflake } from "@/components/SnowflakeCard";
+import ProfitAnalysis from "@/components/ProfitAnalysis";
+import { StockExperts } from "@/components/ExpertViews";
+import WhyMovingCard from "@/components/WhyMovingCard";
 import StockChart from "@/components/StockChart";
 import DCFCalculator from "@/components/DCFCalculator";
 import ResearchDigestCard from "@/components/ResearchDigestCard";
-import GlossaryTooltip from "@/components/GlossaryTooltip";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { ShareholdingChart } from "@/components/ShareholdingChart";
 import { PeerComparison } from "@/components/PeerComparison";
@@ -19,6 +21,10 @@ import ValuationBandsChart from "@/components/ValuationBandsChart";
 import ReverseDCFCard from "@/components/ReverseDCFCard";
 import RelativeStrengthCard from "@/components/RelativeStrengthCard";
 import SupplyChainGraph from "@/components/SupplyChainGraph";
+import StockSignalCard from "@/components/StockSignalCard";
+import VerdictCard from "@/components/VerdictCard";
+import NewsAndFilings from "@/components/NewsAndFilings";
+import BalanceSheetAnalysis from "@/components/BalanceSheetAnalysis";
 import {
   CheckCircle2, XCircle, Clock, TrendingUp, TrendingDown,
   FileText, AlertCircle, Share2, Globe, Building2,
@@ -45,26 +51,19 @@ interface CompanyProfile {
     roe: number | null;
     roce: number | null;
     debt_equity: number | null;
-    div_yield: number;
+    div_yield: number | null;
     payout_ratio: number | null;
     current_ratio: number | null;
     interest_coverage: number | null;
-    revenue_growth_3yr: number | null;
-    eps_growth_3yr: number | null;
+    revenue_growth_yoy: number | null;
+    profit_growth_yoy: number | null;
     promoter_holding: number | null;
-    pledged_shares_pct: number;
+    pledged_shares_pct: number | null;
     market_cap: number;
     market_cap_cr: number;
     current_price: number;
     day_change: number;
     day_change_pct: number;
-  };
-  snowflake_scores: {
-    value: number;
-    future: number;
-    past: number;
-    health: number;
-    dividend: number;
   };
   pros_cons: {
     pros: Array<{ text: string; rule_id: string }>;
@@ -130,12 +129,6 @@ export default function StockDashboardPage() {
     fetchData();
   }, [ticker]);
 
-  const getScoreColor = (score: number) => {
-    if (score >= 5) return "text-positive";
-    if (score >= 3) return "text-secondary";
-    return "text-negative";
-  };
-
   const handleShareReportCard = () => {
     if (typeof window !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
@@ -146,10 +139,7 @@ export default function StockDashboardPage() {
 
   const handleAddToWatchlist = async () => {
     try {
-      await api.post("/api/watchlist/item", {
-        watchlist_name: "default",
-        ticker,
-      });
+      await api.post("/api/watchlist/item", { ticker });
       setWatchlistSuccess(true);
       setTimeout(() => setWatchlistSuccess(false), 2500);
     } catch (err) {
@@ -158,10 +148,10 @@ export default function StockDashboardPage() {
     }
   };
 
-  const handleExportMemo = () => {
-    if (!company || typeof window === "undefined") return;
+  const handleExportMemo = async () => {
+    if (!company) return;
+    const snowflake = await api.get<Snowflake>(`/api/companies/${encodeURIComponent(ticker)}/snowflake`).catch(() => null);
     const f = company.fundamentals;
-    const s = company.snowflake_scores;
     const p = company.pros_cons;
 
     const memoContent = `# Institutional Equity Investment Memo: ${company.name} (${ticker})
@@ -176,12 +166,10 @@ export default function StockDashboardPage() {
 
 ---
 
-## 2. 5-Axis Snowflake Radar Scores (0-6 Scale)
-- **Value Score:** ${s.value}/6 (${s.value >= 4 ? "Attractive Fair Value" : "Premium / Rich Valuation"})
-- **Future Growth Score:** ${s.future}/6 (${s.future >= 4 ? "High Revenue/Earnings Growth" : "Moderate Forecast CAGR"})
-- **Past Track Record:** ${s.past}/6 (${s.past >= 4 ? "Consistent EPS & Profit Growth" : "Mixed Historical Track Record"})
-- **Financial Health:** ${s.health}/6 (${s.health >= 4 ? "Low Debt & High Solvency" : "Leveraged Balance Sheet"})
-- **Dividend Payout:** ${s.dividend}/6 (${s.dividend >= 4 ? "Strong & Sustainable Yield" : "Low Payout Ratio"})
+## 2. Snowflake Scores (0-6)
+${snowflake
+  ? snowflake.sides.map((side) => `### ${side.label}: ${side.score ?? "not scored"}\n${side.note}\n${side.checks.map((c) => `- ${c.status}: ${c.title}: ${c.figure ?? "no figure"}${c.needs ? ` (needs ${c.needs})` : ""}`).join("\n")}`).join("\n\n")
+  : "The scores were unavailable when this memo was made."}
 
 ---
 
@@ -206,7 +194,7 @@ ${p.cons.map((item) => `- ⚠️ ${item.text}`).join("\n") || "- No negative rul
 ---
 
 ## 5. Summary Conclusion & Research Notes
-${company.name} demonstrates a **${s.health >= 4 ? "strong balance sheet" : "leveraged financial structure"}** with a total Snowflake rating of **${s.value + s.future + s.past + s.health + s.dividend}/30**. 
+${snowflake?.overall != null ? `Snowflake average: **${snowflake.overall} / ${snowflake.out_of}**, with ${snowflake.passed} of ${snowflake.known} checks passed.` : ""}
 Investors are advised to review the forensic risk metrics, PE/PB valuation bands, and quarterly revenue trends before position allocation.
 
 ---
@@ -267,11 +255,13 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
     );
   }
 
-  const { fundamentals, snowflake_scores, pros_cons } = company;
+  const { fundamentals, pros_cons } = company;
   const isPositive = fundamentals.day_change >= 0;
 
   const TABS = [
     { id: "overview", label: "Overview" },
+    { id: "news", label: "News & Filings" },
+    { id: "balance-sheet", label: "Balance Sheet" },
     { id: "growth", label: "Growth & Forecasts" },
     { id: "financials", label: "Financials" },
     { id: "quarterly", label: "Quarterly" },
@@ -454,7 +444,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
         <RatioTile label="P/B Ratio" value={fundamentals.pb != null ? `${fundamentals.pb}x` : "N/A"} />
         <RatioTile label="EPS" value={fundamentals.eps != null ? `₹${fundamentals.eps}` : "N/A"} />
         <RatioTile label="Book Value" value={fundamentals.book_value != null ? `₹${fundamentals.book_value}` : "N/A"} />
-        <RatioTile label="Face Value" value={fundamentals.face_value != null ? `₹${fundamentals.face_value}` : "₹10"} />
+        <RatioTile label="Face Value" value={fundamentals.face_value != null ? `₹${fundamentals.face_value}` : "N/A"} />
         <RatioTile
           label="52W High / Low"
           value={
@@ -475,8 +465,8 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
         <RatioTile label="Debt / Equity"
           value={fundamentals.debt_equity != null ? `${fundamentals.debt_equity}x` : "N/A"}
           colorClass={fundamentals.debt_equity != null ? (fundamentals.debt_equity < 0.5 ? "text-positive" : fundamentals.debt_equity > 1.5 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
-        <RatioTile label="Div Yield" value={`${fundamentals.div_yield ?? 0}%`}
-          colorClass={fundamentals.div_yield > 3 ? "text-positive" : "text-neutralText"} />
+        <RatioTile label="Div Yield" value={fundamentals.div_yield != null ? `${fundamentals.div_yield}%` : "N/A"}
+          colorClass={(fundamentals.div_yield ?? 0) > 3 ? "text-positive" : "text-neutralText"} />
         <RatioTile label="Current Ratio"
           value={fundamentals.current_ratio != null ? `${fundamentals.current_ratio}x` : "N/A"}
           colorClass={fundamentals.current_ratio != null ? (fundamentals.current_ratio > 1.5 ? "text-positive" : fundamentals.current_ratio < 1.0 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
@@ -484,41 +474,9 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
           colorClass={fundamentals.promoter_holding != null ? (fundamentals.promoter_holding > 50 ? "text-positive" : "text-neutralText") : "text-mutedText"} />
       </div>
 
-      {/* ── SNOWFLAKE + CHART ─────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Snowflake */}
-        <div className="bg-surface border border-border rounded-card p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading font-bold text-base text-neutralText flex items-center gap-1.5">
-                <GlossaryTooltip term="Snowflake">Snowflake Analysis</GlossaryTooltip>
-              </h2>
-              <span className="text-xs text-mutedText">5-Axis Radar</span>
-            </div>
-            <p className="text-xs text-mutedText mb-4">
-              Visual evaluation across Value, Future, Past, Health, and Dividend pillars.
-            </p>
-          </div>
-          <SnowflakeChart scores={snowflake_scores} />
-          <div className="grid grid-cols-5 gap-1 text-center mt-4 pt-4 border-t border-border text-[11px]">
-            {(["value", "future", "past", "health", "dividend"] as const).map((k) => {
-              const LABELS: Record<string, string> = {
-                value: "Value", future: "Future", past: "Past", health: "Health", dividend: "Divid."
-              };
-              return (
-                <div key={k}>
-                  <div className="text-mutedText uppercase text-[9px]">{LABELS[k]}</div>
-                  <div className={`font-bold ${getScoreColor(snowflake_scores[k])}`}>
-                    {snowflake_scores[k]}/6
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      <SnowflakeCard ticker={company.ticker} />
 
-        {/* Chart */}
-        <div className="lg:col-span-2 bg-surface border border-border rounded-card p-5 space-y-4">
+      <div className="bg-surface border border-border rounded-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-heading font-bold text-base text-neutralText">Price Chart</h2>
             <span className="text-xs px-2.5 py-1 rounded bg-primary/20 text-positive border border-primary/30 font-semibold">
@@ -526,10 +484,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
             </span>
           </div>
           <StockChart ticker={company.ticker} />
-        </div>
       </div>
-
-
 
       {/* ── TAB NAVIGATION ───────────────────────────────── */}
       <div className="bg-surface border border-border rounded-card overflow-hidden">
@@ -554,6 +509,10 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
         <div className="p-5">
           {activeTab === "overview" && (
             <div className="space-y-5">
+              <VerdictCard ticker={company.ticker} />
+              <WhyMovingCard ticker={company.ticker} />
+              <StockSignalCard ticker={company.ticker} />
+              <StockExperts ticker={company.ticker} />
               {/* Relative Strength vs Nifty */}
               <RelativeStrengthCard
                 ticker={company.ticker}
@@ -606,9 +565,18 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
             </div>
           )}
 
+          {activeTab === "news" && <NewsAndFilings ticker={company.ticker} />}
+
+          {activeTab === "balance-sheet" && <BalanceSheetAnalysis ticker={company.ticker} />}
+
           {activeTab === "growth" && <GrowthForecastChart ticker={company.ticker} />}
 
-          {activeTab === "financials" && <FinancialStatements ticker={company.ticker} />}
+          {activeTab === "financials" && (
+            <div className="space-y-8">
+              <ProfitAnalysis ticker={company.ticker} />
+              <FinancialStatements ticker={company.ticker} />
+            </div>
+          )}
 
           {activeTab === "quarterly" && <QuarterlyResults ticker={company.ticker} />}
 

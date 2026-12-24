@@ -1,9 +1,11 @@
+import calendar
 import time
 import logging
 from typing import Dict, Any, Optional, List
 import yfinance as yf
 import pandas as pd
 import numpy as np
+from services import nse_client
 from services.cache_manager import cache_manager
 from services.nse_stock_master import resolve_symbol_alias, NSE_MASTER_LIST
 
@@ -15,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 def normalize_ticker(ticker: str) -> str:
     ticker = ticker.strip().upper()
+    if ticker.startswith("^"):  # Yahoo index symbols such as ^NSEI (Nifty 50)
+        return ticker
     ticker = resolve_symbol_alias(ticker)
     if not ticker.endswith(".NS") and not ticker.endswith(".BO"):
         ticker = f"{ticker}.NS"
@@ -63,7 +67,7 @@ def _series_to_float_list(series: Optional[pd.Series], max_cols: int = 10, digit
 
 def get_company_profile(ticker: str) -> Dict[str, Any]:
     resolved_ticker = normalize_ticker(ticker)
-    cache_key = f"company_profile_v2:{resolved_ticker}"
+    cache_key = f"company_profile_v4:{resolved_ticker}"
 
     cached = cache_manager.get(cache_key)
     if cached:
@@ -111,7 +115,7 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
         pb = _safe_float(info.get("priceToBook"))
         eps = _safe_float(info.get("trailingEps"))
         book_value = _safe_float(info.get("bookValue"))
-        face_value = _safe_float(info.get("faceValue") or 10.0)  # yfinance rarely provides this, default ₹10
+        face_value = _safe_float(info.get("faceValue"))
 
         week_high = _safe_float(info.get("fiftyTwoWeekHigh"))
         week_low = _safe_float(info.get("fiftyTwoWeekLow"))
@@ -120,7 +124,7 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
         roe = None
         if roe_raw is not None:
             try:
-                roe = round(float(roe_raw) * 100 if abs(float(roe_raw)) < 1.0 else float(roe_raw), 2)
+                roe = round(float(roe_raw) * 100, 2)  # Yahoo gives a fraction
             except Exception:
                 roe = None
 
@@ -143,38 +147,22 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
         except Exception:
             roce = None
 
-        if roce is None and roe is not None:
-            roce = roe
-
         de_raw = info.get("debtToEquity")
         debt_equity = None
         if de_raw is not None:
             try:
-                de = float(de_raw)
-                debt_equity = round(de / 100.0 if de > 5.0 else de, 2)
+                debt_equity = round(float(de_raw) / 100.0, 2)  # Yahoo gives a percentage
             except Exception:
                 pass
 
-        dy_raw = info.get("dividendYield")
-        div_yield = 0.0
-        if dy_raw is not None:
-            try:
-                dy = float(dy_raw)
-                # yfinance inconsistency: sometimes returns 0.005 (decimal), sometimes 0.5 (percentage)
-                # Values < 0.15 are almost certainly decimal fractions → multiply by 100
-                # Values >= 0.15 are already in percentage form (e.g. 1.5 = 1.5%)
-                if dy < 0.15:
-                    div_yield = round(dy * 100, 2)
-                else:
-                    div_yield = round(dy, 2)
-                # Sanity clamp: div yield > 25% is almost certainly a data error
-                if div_yield > 25.0:
-                    div_yield = 0.0
-            except Exception:
-                pass
+        dy_raw = _safe_float(info.get("dividendYield"))  # Yahoo gives a percentage
+        div_yield = dy_raw if dy_raw is not None and 0 <= dy_raw <= 25 else None  # Yahoo leaves it out for many payers
 
-        insider_pct = info.get("heldPercentInsiders")
-        promoter_holding = round(float(insider_pct) * 100, 2) if insider_pct is not None else None
+        try:  # Yahoo's "insiders" are not the promoters, so this comes from the NSE filing
+            holding = nse_client.get_promoter_history(resolved_ticker, quarters=1)
+            promoter_holding = holding[0]["promoter"] if holding else None
+        except ValueError:
+            promoter_holding = None
 
         current_ratio = _safe_float(info.get("currentRatio"))
 
@@ -184,7 +172,7 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
             financials = yf_ticker.financials
             if financials is not None and not financials.empty:
                 ebit_s = _row(financials, "EBIT", "Operating Income")
-                int_s = _row(financials, "Interest Expense", "Net Interest Income")
+                int_s = _row(financials, "Interest Expense")
                 if ebit_s is not None and int_s is not None:
                     ebit_v = float(ebit_s.iloc[0])
                     int_v = abs(float(int_s.iloc[0]))
@@ -193,9 +181,8 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
         except Exception:
             pass
 
-        payout_ratio = _safe_float(info.get("payoutRatio"), 1)
-        if payout_ratio and payout_ratio < 1.0:
-            payout_ratio = round(payout_ratio * 100, 1)
+        payout_raw = _safe_float(info.get("payoutRatio"), 4)  # Yahoo gives a fraction, above 1 when more than the profit is paid
+        payout_ratio = round(payout_raw * 100, 1) if payout_raw is not None else None
 
         long_summary = info.get("longBusinessSummary") or ""
 
@@ -219,19 +206,19 @@ def get_company_profile(ticker: str) -> Dict[str, Any]:
             "pb": pb,
             "eps": eps,
             "book_value": book_value,
-            "face_value": face_value if face_value else 10.0,
+            "face_value": face_value,
             "roe": roe,
             "roce": roce,
             "debt_equity": debt_equity,
             "div_yield": div_yield,
-            "revenue_growth_3yr": _safe_float(info.get("revenueGrowth"), 2) and round(float(info.get("revenueGrowth", 0)) * 100, 2) if info.get("revenueGrowth") else None,
-            "eps_growth_3yr": round(float(info.get("earningsGrowth", 0)) * 100, 2) if info.get("earningsGrowth") else None,
+            # Yahoo compares the latest quarter with the same quarter a year before
+            "revenue_growth_yoy": round(float(info["revenueGrowth"]) * 100, 2) if info.get("revenueGrowth") is not None else None,
+            "profit_growth_yoy": round(float(info["earningsGrowth"]) * 100, 2) if info.get("earningsGrowth") is not None else None,
             "promoter_holding": promoter_holding,
-            "pledged_shares_pct": 0.0,
+            "pledged_shares_pct": None,  # not provided by Yahoo
             "current_ratio": current_ratio,
             "interest_coverage": interest_coverage,
             "payout_ratio": payout_ratio,
-            "operating_cf_debt_ratio": None,
             "data_source": "live",
             "delayed_badge": True
         }
@@ -294,6 +281,130 @@ def get_chart_data(ticker: str, period: str = "1y", interval: str = "1d") -> Dic
     except Exception as e:
         logger.warning(f"Failed to fetch live chart for {ticker}: {e}")
         return {"ticker": resolved_ticker, "period": period, "interval": interval, "bars": [], "error": f"Failed to fetch price data for {ticker}", "data_source": "unavailable"}
+
+
+# ─────────────────────────────────────────────
+# RAW INPUTS FOR FORENSIC / VALUATION / BACKTEST MATHS
+# ─────────────────────────────────────────────
+
+# field -> accepted Yahoo row names, first match wins
+_STATEMENT_FIELDS = {
+    "income": {
+        "revenue": ("Total Revenue", "Operating Revenue"),
+        "cogs": ("Cost Of Revenue",),
+        "ebit": ("EBIT", "Operating Income"),
+        "net_income": ("Net Income", "Net Income Common Stockholders"),
+        "sga": ("Selling General And Administration",),
+        "depreciation": ("Reconciled Depreciation",),
+        "pretax_income": ("Pretax Income",),
+        "interest": ("Interest Expense",),
+    },
+    "balance": {
+        "total_assets": ("Total Assets",),
+        "current_assets": ("Current Assets",),
+        "current_liabilities": ("Current Liabilities",),
+        "receivables": ("Accounts Receivable", "Receivables"),
+        "inventory": ("Inventory",),
+        "payables": ("Accounts Payable",),
+        "ppe": ("Net PPE",),
+        "retained_earnings": ("Retained Earnings",),
+        "equity": ("Stockholders Equity", "Common Stock Equity"),
+        "total_liabilities": ("Total Liabilities Net Minority Interest",),
+        "long_term_debt": ("Long Term Debt And Capital Lease Obligation", "Long Term Debt"),
+        # Yahoo restates past share counts for splits and bonus issues
+        "shares": ("Ordinary Shares Number",),
+    },
+    "cashflow": {
+        "operating_cash_flow": ("Operating Cash Flow",),
+        "free_cash_flow": ("Free Cash Flow",),
+    },
+}
+
+
+def get_annual_statements(ticker: str) -> Dict[str, Any]:
+    """Raw annual figures, newest year first. Missing values are None, never estimated."""
+    resolved_ticker = normalize_ticker(ticker)
+    cache_key = f"annual_statements_v2:{resolved_ticker}"
+    cached = cache_manager.get(cache_key)
+    if cached:
+        return cached
+
+    yf_ticker = yf.Ticker(resolved_ticker)
+    frames = {
+        "income": yf_ticker.financials,
+        "balance": yf_ticker.balance_sheet,
+        "cashflow": yf_ticker.cashflow,
+    }
+    years: Dict[str, Dict[str, Any]] = {}
+    for frame_name, fields in _STATEMENT_FIELDS.items():
+        frame = frames[frame_name]
+        for field, names in fields.items():
+            row = _row(frame, *names)
+            if row is None:
+                continue
+            for date, value in row.items():
+                if pd.notna(value):
+                    years.setdefault(date.strftime("%Y-%m-%d"), {})[field] = float(value)
+
+    all_fields = [f for fields in _STATEMENT_FIELDS.values() for f in fields]
+    result = {
+        "ticker": resolved_ticker,
+        "currency": (yf_ticker.info or {}).get("financialCurrency") or "INR",
+        "years": [
+            {"date": date, **{f: years[date].get(f) for f in all_fields}}
+            for date in sorted(years, reverse=True)
+        ],
+    }
+    if result["years"]:
+        cache_manager.set(cache_key, result, ttl=3600)
+    return result
+
+
+def get_price_history(
+    ticker: str, start: str, end: Optional[str] = None, adjust_dividends: bool = True
+) -> List[Dict[str, Any]]:
+    """Daily bars from start to end inclusive. Prices are always split-adjusted."""
+    resolved_ticker = normalize_ticker(ticker)
+    cache_key = f"price_history_v1:{resolved_ticker}:{start}:{end}:{adjust_dividends}"
+    cached = cache_manager.get(cache_key)
+    if cached:
+        return cached
+
+    end_exclusive = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d") if end else None
+    df = yf.Ticker(resolved_ticker).history(
+        start=start, end=end_exclusive, interval="1d", auto_adjust=adjust_dividends
+    )
+    df = df.dropna(subset=["Open", "High", "Low", "Close"])
+    df = df[df["Close"] > 0]
+    bars = [
+        {
+            "time": index.strftime("%Y-%m-%d"),
+            "open": float(row["Open"]),
+            "high": float(row["High"]),
+            "low": float(row["Low"]),
+            "close": float(row["Close"]),
+            "volume": int(row["Volume"]) if pd.notna(row["Volume"]) else 0,
+        }
+        for index, row in df.iterrows()
+    ]
+    if bars:
+        cache_manager.set(cache_key, bars, ttl=3600)
+    return bars
+
+
+def get_inr_rates(currency: str, dates: List[str]) -> Dict[str, float]:
+    """INR per unit of `currency` on (or just before) each date."""
+    if currency == "INR":
+        return {d: 1.0 for d in dates}
+    start = (pd.Timestamp(min(dates)) - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
+    df = yf.Ticker(f"{currency}INR=X").history(start=start, interval="1d")
+    closes = {i.strftime("%Y-%m-%d"): float(v) for i, v in df["Close"].dropna().items()}
+    rates = {}
+    for d in dates:
+        earlier = [k for k in closes if k <= d]
+        if earlier:
+            rates[d] = closes[max(earlier)]
+    return rates
 
 
 # ─────────────────────────────────────────────
@@ -401,13 +512,13 @@ def get_company_financials(ticker: str) -> Dict[str, Any]:
 # QUARTERLY RESULTS (NEW)
 # ─────────────────────────────────────────────
 
-def get_quarterly_results(ticker: str) -> Dict[str, Any]:
+def get_yahoo_quarters(ticker: str) -> Dict[str, Any]:
     """
     Extracts 8-12 quarters of P&L data from yfinance quarterly_financials.
     Returns Screener.in-style quarterly results table.
     """
     resolved_ticker = normalize_ticker(ticker)
-    cache_key = f"quarterly_results_v3:{resolved_ticker}"
+    cache_key = f"quarterly_results_v4:{resolved_ticker}"
 
     cached = cache_manager.get(cache_key)
     if cached:
@@ -441,12 +552,12 @@ def get_quarterly_results(ticker: str) -> Dict[str, Any]:
                     rows.append({"metric": label, "values": vals, "unit": "%" if pct else unit, "highlight": label in ("Operating Profit", "Net Profit", "EBITDA")})
 
         # Core P&L rows
-        q_row("Sales", "Total Revenue", "Revenue")
+        q_row("Sales", "Total Revenue", "Operating Revenue", "Revenue")
         q_row("Expenses", "Total Expenses", "Cost Of Revenue", "Operating Expense")
         q_row("Operating Profit", "Operating Income", "EBIT")
 
         # Compute OPM% from above if we can
-        rev_s = _row(qfin, "Total Revenue", "Revenue")
+        rev_s = _row(qfin, "Total Revenue", "Operating Revenue", "Revenue")
         op_s = _row(qfin, "Operating Income", "EBIT")
         if rev_s is not None and op_s is not None:
             opm_vals = []
@@ -482,7 +593,15 @@ def get_quarterly_results(ticker: str) -> Dict[str, Any]:
         if not rows:
             return {"ticker": resolved_ticker, "quarters": [], "rows": [], "data_source": "unavailable", "message": "Quarterly financial data unavailable."}
 
-        res = {"ticker": resolved_ticker, "quarters": quarters, "rows": rows, "data_source": "live"}
+        # Yahoo leaves out some quarters. An empty column keeps year-on-year comparisons on the right quarter.
+        months = {c.year * 12 + c.month: i for i, c in enumerate(reversed(cols))}
+        wanted = range(max(months) - 3 * ((max(months) - min(months)) // 3), max(months) + 1, 3)
+        quarters = [f"{calendar.month_abbr[(m - 1) % 12 + 1]} {(m - 1) // 12}" for m in wanted]
+        for row in rows:
+            row["values"] = [row["values"][months[m]] if m in months else None for m in wanted]
+        missing = [q for q, m in zip(quarters, wanted) if m not in months]
+
+        res = {"ticker": resolved_ticker, "quarters": quarters, "rows": rows, "missing": missing, "data_source": "yahoo"}
         cache_manager.set(cache_key, res, ttl=3600)
         return res
 
@@ -530,7 +649,7 @@ def get_historical_ratios(ticker: str) -> Dict[str, Any]:
         n = len(cols)
 
         # ─── Profitability ───
-        rev = _row(fin, "Total Revenue", "Revenue")
+        rev = _row(fin, "Total Revenue", "Operating Revenue", "Revenue")
         op = _row(fin, "Operating Income", "EBIT")
         net = _row(fin, "Net Income", "Net Income Common Stockholders")
         ebitda = _row(fin, "EBITDA", "Normalized EBITDA")
@@ -662,96 +781,3 @@ def get_historical_ratios(ticker: str) -> Dict[str, Any]:
     except Exception as e:
         logger.warning(f"Historical ratios fetch failed for {ticker}: {e}")
         return {"ticker": resolved_ticker, "years": [], "rows": [], "data_source": "unavailable", "message": f"Historical ratio data unavailable: {str(e)}"}
-
-
-# ─────────────────────────────────────────────
-# SHAREHOLDING PATTERN (enhanced)
-# ─────────────────────────────────────────────
-
-def get_company_shareholding(ticker: str) -> Dict[str, Any]:
-    """
-    Extracts shareholding pattern with best-effort multi-category breakdown.
-    yfinance provides limited Indian shareholding data; this maximizes what's available.
-    """
-    resolved_ticker = normalize_ticker(ticker)
-    cache_key = f"shareholding_v2:{resolved_ticker}"
-
-    cached = cache_manager.get(cache_key)
-    if cached:
-        return cached
-
-    try:
-        yf_ticker = yf.Ticker(resolved_ticker)
-        info = yf_ticker.info or {}
-
-        insider_pct = info.get("heldPercentInsiders")
-        inst_pct = info.get("heldPercentInstitutions")
-
-        promoter = round(float(insider_pct) * 100, 2) if insider_pct is not None else None
-        institutions = round(float(inst_pct) * 100, 2) if inst_pct is not None else None
-
-        # Try to get institutional holders for FII/DII split (best effort)
-        fii = None
-        dii = None
-        try:
-            inst_holders = yf_ticker.institutional_holders
-            if inst_holders is not None and not inst_holders.empty and institutions is not None:
-                # Rough heuristic: foreign institutions = FII, domestic = DII
-                # yfinance doesn't separate FII/DII for Indian stocks
-                # Use institutions total, split 50/50 as placeholder until NSE data
-                fii = round(institutions * 0.5, 2)
-                dii = round(institutions * 0.5, 2)
-        except Exception:
-            pass
-
-        if promoter is None and institutions is None:
-            return {
-                "ticker": resolved_ticker,
-                "quarters": [],
-                "breakdown": [],
-                "pledged_pct": None,
-                "data_source": "unavailable",
-                "message": "Shareholding pattern not available for this stock. Visit NSE India for official data."
-            }
-
-        # Build breakdown — using what we have
-        breakdown = []
-        total_accounted = 0.0
-
-        if promoter is not None:
-            breakdown.append({"category": "Promoter", "key": "Promoter", "pct": promoter, "trend": [promoter], "color": "#2ECC71"})
-            total_accounted += promoter
-
-        if fii is not None:
-            breakdown.append({"category": "FII", "key": "FII", "pct": fii, "trend": [fii], "color": "#3B82F6"})
-            total_accounted += fii
-
-        if dii is not None:
-            breakdown.append({"category": "DII", "key": "DII", "pct": dii, "trend": [dii], "color": "#9333EA"})
-            total_accounted += dii
-
-        public = round(max(0.0, 100.0 - total_accounted), 2)
-        breakdown.append({"category": "Public & Others", "key": "Public & Others", "pct": public, "trend": [public], "color": "#8FA096"})
-
-        res = {
-            "ticker": resolved_ticker,
-            "quarters": ["Latest"],
-            "breakdown": breakdown,
-            "pledged_pct": 0.0,
-            "data_source": "live",
-            "fii_dii_estimated": True,
-            "note": "FII/DII split is a 50/50 estimate. Official quarterly breakdown requires NSE shareholding data. Promoter holding sourced from exchange insider data."
-        }
-        cache_manager.set(cache_key, res, ttl=3600)
-        return res
-
-    except Exception as e:
-        logger.warning(f"Shareholding fetch failed for {ticker}: {e}")
-        return {
-            "ticker": resolved_ticker,
-            "quarters": [],
-            "breakdown": [],
-            "pledged_pct": None,
-            "data_source": "unavailable",
-            "message": "Shareholding pattern data unavailable from exchange."
-        }

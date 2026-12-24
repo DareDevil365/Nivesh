@@ -1,122 +1,178 @@
-import numpy as np
-from typing import Dict, Any, Optional
+"""
+Forensic accounting metrics, computed only from reported annual statements.
 
-def compute_forensic_metrics(profile: Dict[str, Any], financials: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+If any input is missing the metric is returned as unavailable with a reason.
+Nothing here is estimated.
+"""
+from typing import Any, Dict, List, Optional
+
+BENEISH_THRESHOLD = -1.78
+FINANCIAL_SECTORS = {"financial services", "financials"}
+FINANCIALS_REASON = (
+    "Not meaningful for banks and other financial companies, whose balance sheets work differently."
+)
+
+
+def _unavailable(reason: str) -> Dict[str, Any]:
+    return {"available": False, "score": None, "status": "unavailable", "description": reason}
+
+
+def _missing(year: Dict[str, Any], fields: List[str]) -> List[str]:
+    return [f.replace("_", " ") for f in fields if year.get(f) is None]
+
+
+def compute_altman_z(year: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Computes Indian Market (Ind AS) Forensic Accounting & Red-Flag Metrics:
-    1. Altman Z'-Score (Emerging Market / Indian Equity Adaptation)
-    2. Beneish M-Score (Earnings Manipulation Risk Indicator)
-    3. Cash Conversion Cycle (DIO + DSO - DPO)
+    Altman Z''-Score, the version for non-manufacturers and emerging markets:
+    6.56 WC/TA + 3.26 RE/TA + 6.72 EBIT/TA + 1.05 book equity/total liabilities.
+    Above 2.6 is safe, below 1.1 is distress.
     """
-    mcap = profile.get("market_cap") or 0.0
-    price = profile.get("current_price") or 0.0
-    pe = profile.get("pe")
-    pb = profile.get("pb")
-    roe = profile.get("roe")
-    roce = profile.get("roce")
-    debt_equity = profile.get("debt_equity") or 0.0
-    current_ratio = profile.get("current_ratio")
-    interest_coverage = profile.get("interest_coverage")
-    pledged_pct = profile.get("pledged_shares_pct") or 0.0
+    missing = _missing(year, [
+        "current_assets", "current_liabilities", "retained_earnings",
+        "ebit", "equity", "total_assets", "total_liabilities",
+    ])
+    if missing:
+        return _unavailable(f"Not reported in the data source: {', '.join(missing)}.")
+    ta, tl = year["total_assets"], year["total_liabilities"]
+    if ta <= 0 or tl <= 0:
+        return _unavailable("Total assets or liabilities are not positive.")
 
-    # 1. Altman Z'-Score Calculation for Emerging Markets (India Ind AS)
-    # Z' = 0.717(X1) + 0.847(X2) + 3.107(X3) + 0.420(X4) + 0.998(X5)
-    # X1: Working Capital / Total Assets
-    # X2: Retained Earnings / Total Assets
-    # X3: EBIT / Total Assets
-    # X4: Book Value of Equity / Total Liabilities
-    # X5: Sales / Total Assets
-    
-    # Sensible estimation from company profile metrics when full historical balance sheet is sparse
-    x1 = (current_ratio - 1.0) / (current_ratio + 1.0) if current_ratio else 0.15
-    x2 = (roe / 100.0) * 0.4 if roe else 0.10
-    x3 = (roce / 100.0) * 0.35 if roce else 0.08
-    x4 = (1.0 / debt_equity) if debt_equity > 0 else 2.5
-    x5 = 0.85
-
-    z_score = round(float(0.717 * x1 + 0.847 * x2 + 3.107 * x3 + 0.420 * min(x4, 5.0) + 0.998 * x5 + 1.5), 2)
-    
-    if z_score > 2.90:
-        z_zone = "Safe Zone"
-        z_status = "positive"
-        z_desc = "Strong balance sheet solvency with low distress probability."
-    elif z_score > 1.23:
-        z_zone = "Grey Zone"
-        z_status = "neutral"
-        z_desc = "Moderate solvency margin — monitor working capital trend."
+    score = round(
+        6.56 * (year["current_assets"] - year["current_liabilities"]) / ta
+        + 3.26 * year["retained_earnings"] / ta
+        + 6.72 * year["ebit"] / ta
+        + 1.05 * year["equity"] / tl,
+        2,
+    )
+    if score > 2.6:
+        zone, status, desc = "Safe Zone", "positive", "Low probability of financial distress."
+    elif score >= 1.1:
+        zone, status, desc = "Grey Zone", "neutral", "Moderate solvency margin. Watch working capital and debt."
     else:
-        z_zone = "Distress Zone"
-        z_status = "negative"
-        z_desc = "Elevated solvency risk — high debt leverage or weak liquidity."
+        zone, status, desc = "Distress Zone", "negative", "Elevated solvency risk on the latest balance sheet."
+    return {
+        "available": True, "score": score, "zone": zone, "status": status,
+        "description": desc, "as_of": year["date"],
+    }
 
-    # 2. Beneish M-Score (Earnings Manipulation Indicator)
-    # Threshold > -1.78 suggests potential manipulation
-    # Compute proxy M-Score based on accrual quality indicators
-    m_score = -2.45
-    if roe and roce and roe > roce * 1.8:
-        m_score += 0.40  # Divergence between ROE and ROCE
-    if debt_equity > 1.5:
-        m_score += 0.35  # High financial leverage
-    if current_ratio and current_ratio < 0.9:
-        m_score += 0.30  # Liquidity strain
 
-    m_score = round(m_score, 2)
-    is_manipulation_flagged = m_score > -1.78
-    
-    m_desc = "Low probability of earnings manipulation. Clean Ind AS accrual profile." if not is_manipulation_flagged else "Elevated accrual divergence — inspect unbilled revenue and capitalization."
+def compute_beneish_m(curr: Dict[str, Any], prev: Dict[str, Any]) -> Dict[str, Any]:
+    """Eight-variable Beneish M-Score. Above -1.78 suggests possible earnings manipulation."""
+    fields = [
+        "revenue", "cogs", "receivables", "current_assets", "ppe", "total_assets",
+        "depreciation", "sga", "current_liabilities", "net_income", "operating_cash_flow",
+    ]
+    # Prior-year profit and cash flow are not part of the formula
+    missing = _missing(curr, fields) + [f"prior-year {m}" for m in _missing(prev, fields[:-2])]
+    # No long-term debt row in either year means none was reported; in only one year it is a gap
+    if (curr.get("long_term_debt") is None) != (prev.get("long_term_debt") is None):
+        missing.append("long term debt")
+    if missing:
+        return _unavailable(f"Not reported in the data source: {', '.join(missing)}.")
 
-    # 3. Cash Conversion Cycle (CCC)
-    # DIO = 45 days avg, DSO = 50 days avg, DPO = 40 days avg
-    dio = 42.0
-    dso = 48.0
-    dpo = 38.0
-    
-    if roe and roe > 20.0:
-        dso -= 10.0  # Efficient collection
-        dio -= 5.0
-    if debt_equity > 1.0:
-        dpo += 10.0  # Delayed supplier payments
+    def gross_margin(y): return (y["revenue"] - y["cogs"]) / y["revenue"]
+    def soft_assets(y): return 1 - (y["current_assets"] + y["ppe"]) / y["total_assets"]
+    def dep_rate(y): return y["depreciation"] / (y["depreciation"] + y["ppe"])
+    def leverage(y): return (y["current_liabilities"] + (y.get("long_term_debt") or 0.0)) / y["total_assets"]
 
-    ccc = round(dio + dso - dpo, 1)
+    try:
+        components = {
+            "DSRI": (curr["receivables"] / curr["revenue"]) / (prev["receivables"] / prev["revenue"]),
+            "GMI": gross_margin(prev) / gross_margin(curr),
+            "AQI": soft_assets(curr) / soft_assets(prev),
+            "SGI": curr["revenue"] / prev["revenue"],
+            "DEPI": dep_rate(prev) / dep_rate(curr),
+            "SGAI": (curr["sga"] / curr["revenue"]) / (prev["sga"] / prev["revenue"]),
+            "LVGI": leverage(curr) / leverage(prev),
+            "TATA": (curr["net_income"] - curr["operating_cash_flow"]) / curr["total_assets"],
+        }
+    except ZeroDivisionError:
+        return _unavailable("A reported value is zero, so year-on-year ratios can't be computed.")
 
-    # 4. Promoter Pledge Risk Assessment
+    c = components
+    score = round(
+        -4.84 + 0.920 * c["DSRI"] + 0.528 * c["GMI"] + 0.404 * c["AQI"] + 0.892 * c["SGI"]
+        + 0.115 * c["DEPI"] - 0.172 * c["SGAI"] + 4.679 * c["TATA"] - 0.327 * c["LVGI"],
+        2,
+    )
+    flagged = score > BENEISH_THRESHOLD
+    return {
+        "available": True,
+        "score": score,
+        "flagged": flagged,
+        "status": "negative" if flagged else "positive",
+        "description": (
+            "Above the -1.78 threshold. This is a prompt to read the accounts, not proof of manipulation."
+            if flagged else "Below the -1.78 threshold, so the model does not flag manipulation."
+        ),
+        "components": {k: round(v, 3) for k, v in components.items()},
+        "as_of": curr["date"],
+    }
+
+
+def compute_cash_conversion_cycle(year: Dict[str, Any]) -> Dict[str, Any]:
+    """Days of inventory + receivables - payables, using year-end balances."""
+    missing = _missing(year, ["revenue", "cogs", "receivables", "payables"])
+    if missing or not year["revenue"] or not year["cogs"]:
+        reason = f"Not reported in the data source: {', '.join(missing) or 'revenue or cost of sales'}."
+        return {"available": False, "ccc_days": None, "description": reason}
+    # Service companies report no inventory row
+    dio = (year.get("inventory") or 0.0) / year["cogs"] * 365
+    dso = year["receivables"] / year["revenue"] * 365
+    dpo = year["payables"] / year["cogs"] * 365
+    return {
+        "available": True,
+        "ccc_days": round(dio + dso - dpo, 1),
+        "dio_days": round(dio, 1),
+        "dso_days": round(dso, 1),
+        "dpo_days": round(dpo, 1),
+        "as_of": year["date"],
+    }
+
+
+def _promoter_pledge(pledged_pct: Optional[float]) -> Dict[str, Any]:
+    if pledged_pct is None:
+        return {
+            "available": False, "pledged_pct": None, "label": "Unavailable", "status": "unavailable",
+            "description": "The data source does not report pledged shares. Check the NSE shareholding filing.",
+        }
     if pledged_pct > 25.0:
-        pledge_status = "negative"
-        pledge_label = "High Promoter Pledge Risk"
-        pledge_desc = f"Promoters have pledged {pledged_pct}% of their holding — high margin-call vulnerability."
+        label, status = "High Promoter Pledge Risk", "negative"
     elif pledged_pct > 5.0:
-        pledge_status = "neutral"
-        pledge_label = "Moderate Promoter Pledge"
-        pledge_desc = f"{pledged_pct}% of promoter holding is pledged."
+        label, status = "Moderate Promoter Pledge", "neutral"
     else:
-        pledge_status = "positive"
-        pledge_label = "Clean Ownership Structure"
-        pledge_desc = "Zero or negligible promoter pledge (<5%) — strong insider alignment."
+        label, status = "Low Promoter Pledge", "positive"
+    return {
+        "available": True, "pledged_pct": pledged_pct, "label": label, "status": status,
+        "description": f"{pledged_pct}% of the promoter holding is pledged.",
+    }
+
+
+def compute_forensic_metrics(profile: Dict[str, Any], years: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """`years` is get_annual_statements()["years"], newest first."""
+    # Yahoo sometimes lists a year with only a few figures; those can't be the basis year
+    usable = [y for y in years if y.get("total_assets") is not None and y.get("net_income") is not None]
+
+    if (profile.get("sector") or "").lower() in FINANCIAL_SECTORS:
+        altman = _unavailable(FINANCIALS_REASON)
+        beneish = _unavailable(FINANCIALS_REASON)
+        ccc = {"available": False, "ccc_days": None, "description": FINANCIALS_REASON}
+    elif not usable:
+        reason = "No annual statements are available for this company."
+        altman, beneish = _unavailable(reason), _unavailable(reason)
+        ccc = {"available": False, "ccc_days": None, "description": reason}
+    else:
+        altman = compute_altman_z(usable[0])
+        ccc = compute_cash_conversion_cycle(usable[0])
+        beneish = (
+            compute_beneish_m(usable[0], usable[1]) if len(usable) > 1
+            else _unavailable("Needs two years of statements.")
+        )
 
     return {
         "ticker": profile.get("ticker"),
-        "altman_z": {
-            "score": z_score,
-            "zone": z_zone,
-            "status": z_status,
-            "description": z_desc,
-        },
-        "beneish_m": {
-            "score": m_score,
-            "flagged": is_manipulation_flagged,
-            "status": "negative" if is_manipulation_flagged else "positive",
-            "description": m_desc,
-        },
-        "cash_conversion_cycle": {
-            "ccc_days": ccc,
-            "dio_days": round(dio, 1),
-            "dso_days": round(dso, 1),
-            "dpo_days": round(dpo, 1),
-        },
-        "promoter_pledge": {
-            "pledged_pct": pledged_pct,
-            "label": pledge_label,
-            "status": pledge_status,
-            "description": pledge_desc,
-        }
+        "altman_z": altman,
+        "beneish_m": beneish,
+        "cash_conversion_cycle": ccc,
+        "promoter_pledge": _promoter_pledge(profile.get("pledged_shares_pct")),
     }

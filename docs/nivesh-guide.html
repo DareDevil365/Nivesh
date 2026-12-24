@@ -1,0 +1,194 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nivesh: how it works</title><style>
+@page{size:A4;margin:18mm 17mm 18mm;@bottom-center{content:counter(page);font:9pt Segoe UI,Arial;color:#667}}
+body{font:10.5pt/1.55 "Segoe UI",Arial,sans-serif;color:#1c2722;margin:0}
+h1{font-size:28pt;line-height:1.15;margin:0 0 6pt;color:#14532d}h2{font-size:17pt;color:#14532d;margin:22pt 0 6pt;break-after:avoid;border-top:2px solid #14532d;padding-top:8pt}
+h3{font-size:12pt;margin:13pt 0 3pt;break-after:avoid}p{margin:0 0 7pt}ul,ol{margin:0 0 8pt;padding-left:17pt}li{margin-bottom:3pt}
+table{width:100%;border-collapse:collapse;margin:6pt 0 11pt;font-size:9.5pt;break-inside:avoid}th,td{text-align:left;vertical-align:top;padding:5pt 7pt;border-bottom:1px solid #d5ddd8}th{background:#eaf3ed}td.n,th.n{text-align:right;white-space:nowrap}
+.box{background:#f1f7f3;padding:9pt 12pt;margin:7pt 0 11pt;break-inside:avoid;border-radius:5pt}.warn{background:#fdf3e1}.box p:last-child{margin:0}.box>b:first-child{display:block}
+.lead{font-size:12.5pt;color:#44554c}.f{font-family:Consolas,monospace;font-size:9.8pt;background:#f3f4f3;padding:7pt 10pt;margin:5pt 0 9pt;border-radius:4pt;break-inside:avoid}.toc{columns:2;margin-top:10pt}
+</style></head><body>
+<h1>Nivesh: how it works</h1><p class="lead">What the app does, where its numbers come from, and the logic behind every answer. Written for someone starting from zero. Prices in the examples are from 24 December 2026.</p>
+<div class="box warn"><b>Read this first</b><p>Nivesh gives you organised facts and rule-based signals. It cannot know the future, it does not know your income, loans or goals, and it is not a SEBI-registered adviser. Any rule in this guide can lose money, and has in some years.</p></div>
+<ol class="toc"><li>The basics of shares</li><li>Where the data comes from</li><li>How stocks are ranked (Ideas page)</li><li>When it says sell (Portfolio page)</li><li>How the rule did in the past</li><li>Is the price cheap or expensive?</li><li>Is the business healthy?</li><li>The Snowflake: five scores with reasons</li><li>Where the profit goes, and double-checks</li><li>The market and its sectors (Market page)</li><li>Suppliers and customers (Supply Chain tab)</li><li>Announcements, contracts and news</li><li>IPOs</li><li>Screener, Watchlist and other tools</li><li>Phone alerts</li><li>What each part is built with</li><li>What it cannot do</li><li>A sensible way to use it</li><li>Word list</li></ol>
+
+<h2>1. The basics of shares</h2>
+<p>A company is divided into small equal pieces called shares. If you own one, you own a tiny part of the business. You can earn in two ways: the share price rises and you sell for more than you paid, or the company pays you part of its profit, called a dividend.</p>
+<p>Shares are bought and sold on an exchange. India's main one is the National Stock Exchange (NSE). The <b>Nifty 50</b> is an index that follows 50 of its largest companies. It is the usual yardstick: if your effort does not beat the Nifty, a simple Nifty index fund would have done better with less work.</p>
+<h3>Three different questions</h3>
+<table><tr><th>Question</th><th>What it looks at</th><th>Where in Nivesh</th></tr><tr><td>Is the price rising strongly and steadily?</td><td>Past prices only</td><td>Ideas, Portfolio, phone alerts</td></tr><tr><td>Is the company good, and is its price fair?</td><td>Sales, profit, cash, debt, and price compared with them</td><td>Verdict, Snowflake, Financials, Balance Sheet and Valuation on the stock page</td></tr><tr><td>What is happening around it?</td><td>Its industry, the whole market, news, suppliers and customers</td><td>Market page, News &amp; Filings and Supply Chain</td></tr></table>
+<p>The first two can disagree. A strong company can have a falling price, and a weak company can have a rising one. Nivesh shows both and never blends them into one score.</p>
+
+<h2>2. Where the data comes from</h2>
+<table><tr><th>Data</th><th>Source</th><th>Notes</th></tr>
+<tr><td>List of all companies</td><td>NSE</td><td>About 2,660 main-board stocks. Free, no key.</td></tr>
+<tr><td>Prices and volumes</td><td>Yahoo Finance</td><td>Daily prices back to 2009, about 15 minutes late during the day. Free and unofficial: it sometimes refuses requests for a while. The NSE's own daily price files check recent days and fill any that Yahoo missed.</td></tr>
+<tr><td>Yearly accounts</td><td>Yahoo Finance</td><td>About four years of sales, profit, cash flow and balance sheet.</td></tr>
+<tr><td>Official results</td><td>NSE results files</td><td>The figures the company itself filed. Used to check Yahoo.</td></tr>
+<tr><td>Key figures of the whole market</td><td>Yahoo Finance</td><td>About 2,500 companies. Used by the Screener, Market page and comparisons.</td></tr><tr><td>Announcements, pledged shares, promoter holding, IPOs, market indices</td><td>NSE</td><td>Free, no key.</td></tr><tr><td>Annual reports and IPO prospectuses</td><td>NSE</td><td>PDFs read by AI, with every quote checked.</td></tr><tr><td>Analyst forecasts</td><td>Yahoo Finance</td><td>Used only when at least three analysts cover the company.</td></tr>
+<tr><td>Second check of accounts</td><td>AC financial API</td><td>Needs your key. Its latest year ends in March 2025, so it is behind. The app works without it.</td></tr>
+<tr><td>News</td><td>NSE filings, newspaper feeds, Google News</td><td>Newest first, with older news on request.</td></tr><tr><td>Social posts</td><td>Stocktwits</td><td>Shown apart and marked as unverified. They never change a signal.</td></tr>
+<tr><td>Plain-English explanations</td><td>Google Gemini (AI)</td><td>Reads filings, headlines, annual reports and prospectuses. Needs your key.</td></tr></table>
+<p>AI never picks a stock, sets a signal or calculates a verdict. Those come from fixed formulas, so the same data always gives the same answer. When a figure is missing, it is shown as missing instead of guessed.</p>
+
+<h2>3. How stocks are ranked (Ideas page)</h2>
+<p>The Ideas page uses <b>momentum</b>: stocks that have risen strongly over the past year have, on average, tended to keep doing better than others for a while. It is a tendency, not a law. Here are the steps.</p>
+<h3>Step 1: remove stocks that cannot be judged or traded</h3>
+<ul><li>It must trade at least <b>₹5 crore a day</b>, measured as the middle day of the last six months. In thinly traded stocks you may not be able to sell when you want.</li><li>It must have <b>no one-day jump above +60% or below -45%</b> in the past year. Moves like that are usually a share split or demerger that the price data has not adjusted for, so the trend would be false.</li></ul>
+<h3>Step 2: keep only stocks in an uptrend</h3>
+<p>The <b>200-day average</b> is the average closing price of the last 200 trading days. If today's price is above it, the stock is in an uptrend. If it is below, the stock is removed.</p>
+<h3>Step 3: score what is left</h3>
+<div class="f">score = rise over the past 12 months, leaving out the latest month ÷ yearly swing</div>
+<p>The latest month is left out because very recent jumps often reverse. The <b>yearly swing</b> (volatility) measures how wildly the price moves. Dividing by it rewards a steady climber over one that shot up in a few wild days.</p>
+<div class="box"><b>Real example: Laurus Labs</b><p>Price ₹2,911.20, 200-day average ₹1,731.03, so it is in an uptrend. It rose 145.1% over the measured year with a yearly swing of 36.4%. Score = 145.1 ÷ 36.4 = <b>3.99</b>, which placed it 9th.</p></div>
+<h3>Step 4: list the best 30</h3>
+<p>On 24 December 2026, about 1,030 stocks passed step 1 and 330 of them also passed steps 2 and 3. The top 30 are shown. The rule puts equal money in each, so one bad stock can only hurt a thirtieth of the total.</p>
+
+<div class="box warn"><b>Strong trend does not mean good value</b><p>Stocks that have risen a lot are often expensive. The rule buys strength and relies on selling when the trend breaks. If you want good companies at low prices, use the price and business verdicts in sections 6 and 7 instead.</p></div>
+
+<h2>4. When it says sell (Portfolio page)</h2>
+<p>Most people find buying easier than selling. The rule decides the exit before emotions get involved. Checks are made in this order:</p>
+<table><tr><th>Signal</th><th>When</th><th>Meaning</th></tr>
+<tr><td><b>Sell signal</b></td><td>Price is at or below its 200-day average</td><td>The uptrend is broken.</td></tr>
+<tr><td><b>Out of top list</b></td><td>Still in an uptrend, but no longer among the best 60</td><td>The rule would move the money to a stronger stock.</td></tr>
+<tr><td><b>Near exit</b></td><td>Less than 3% above the 200-day average</td><td>Pay attention.</td></tr>
+<tr><td><b>Hold</b></td><td>None of the above</td><td>The rule sees no reason to sell.</td></tr>
+<tr><td><b>Can't judge</b></td><td>Under 200 days of prices, or a suspicious jump</td><td>No honest answer is possible.</td></tr></table>
+<p>Why buy from the best 30 but keep until 60? Ranks move a little every day. Without the gap you would sell a stock at rank 31 and buy it back at rank 29, paying costs each time.</p>
+<div class="box"><b>Real example: Skipper</b><p>Price ₹483, 200-day average ₹498.32. The price is 3.1% below the average, so Skipper shows a sell signal.</p></div>
+<h3>The sell line is not a target</h3>
+<p>The <b>sell line</b> is simply the 200-day average. A sell line above today's price does not mean "sell when it gets there". It means the price has <b>already</b> fallen below it, which is what set off the signal. The signal turns back to hold only if the price climbs above the line again.</p>
+<h3>Sell now, wait, or hold?</h3>
+<p>On a stock page, the box "If you own this stock" first gives the rule's answer. Then it compares three choices by counting what happened to stocks that were once in a similar position: about as far from their 200-day average, and with similar swings. You can type any price to wait for.</p>
+<div class="box"><b>Real example: Suzlon</b><p>Price ₹31.06, sell line ₹45.74, so it is 32.1% below and the rule says <b>sell</b>. The app found 1,165 similar cases from 424 companies.</p></div>
+<table><tr><th>Choice</th><th>What happened in similar cases</th><th class="n">Against the Nifty 50</th></tr><tr><td>Sell now</td><td>No more risk in this stock. After a month, 58% of similar stocks were not lower.</td><td class="n">0</td></tr><tr><td>Wait for ₹33 (+6.2%)</td><td>Reached within 2 days 10% of the time and within a month 61%. When it was not reached, the usual result after a month was -7.0%.</td><td class="n">-0.9%</td></tr><tr><td>Hold for six months</td><td>59% climbed back above their sell line at some point. 26% ended at least 10% lower.</td><td class="n">+3.0%</td></tr></table>
+<p>Here the past cases favoured holding, although the rule says sell. The rule is tested as a whole, over many stocks. This comparison looks only at stocks that had already fallen this far. When they disagree, neither is certain.</p>
+<p>The last column is the average result compared with putting the money in the Nifty 50 instead. The best choice is named only if it leads by at least one point; otherwise the app says the past does not settle it. Tax and trading costs are left out. These are counts from the past, not a forecast, and small gaps like these are weak evidence.</p>
+<div class="box warn"><b>The sell line is not a guarantee</b><p>A stock can open far below it after bad news. The past test checked once a month, while the page and the phone alerts check daily, so following every daily alert means more trading than was tested.</p></div>
+
+<h2>5. How the rule did in the past</h2>
+<p>A <b>backtest</b> applies the rule to old prices, month by month, using only what was known at that time. It ran from June 2010 to December 2026.</p>
+<table><tr><th></th><th class="n">Per year before tax</th><th class="n">Per year after tax</th><th class="n">Worst fall</th></tr><tr><td><b>This rule</b></td><td class="n">24.4%</td><td class="n">19.9%</td><td class="n">-35.0%</td></tr><tr><td>All eligible stocks equally</td><td class="n">10.8%</td><td class="n">10.1%</td><td class="n">-49.8%</td></tr><tr><td>Nifty 50, without dividends</td><td class="n">9.9%</td><td class="n">9.2%</td><td class="n">-29.3%</td></tr></table>
+<p>A cost of 0.5% was charged on every buy and every sale. Tax is estimated at 20% a year for the rule, and 12.5% once at the end for the other two.</p>
+<h3>Why you should expect less</h3>
+<ul><li><b>Some failures are still missing.</b> Yahoo has no prices for companies that collapsed or left the exchange. 146 of them, such as Satyam, Jet Airways and DHFL, were added from old price records, which lowered the result. Others could not be found. This is called survivorship bias, and it still makes the result look better than it was.</li><li><b>Choosing with hindsight.</b> 16 versions of the rule were tried on the same history. A cautious one was picked, not the best, but some of the result is still luck.</li><li><b>Bad years happen.</b> The rule lost 16.7% in 2018, when the Nifty gained 3.2%. It lost 17.6% in 2025, when the Nifty gained 10.5%.</li><li><b>People do not follow rules perfectly.</b> Holding through a 35% fall is much harder than reading about it.</li></ul>
+
+<h2>6. Is the price cheap or expensive?</h2>
+<p>A ₹50 share is not cheaper than a ₹5,000 share. What matters is the price compared with what the company earns and owns. Nivesh makes up to four checks, and each one votes cheap, normal or costly.</p>
+<h3>Check 1: P/E against its own past</h3>
+<div class="f">P/E = share price ÷ yearly profit per share</div>
+<p>At a P/E of 20, you pay ₹20 for each ₹1 of yearly profit. The app works out the P/E for every day of the past few years and takes the middle value as "usual".</p>
+<h3>Check 2: P/B against its own past</h3>
+<div class="f">P/B = share price ÷ net worth per share</div>
+<p>Net worth is what the company owns minus what it owes. This check matters most for banks.</p>
+<h3>Check 3: P/E against its sector</h3>
+<p>The P/E is compared with the middle P/E of the 30 largest other companies in the same sector. It needs at least four of them, otherwise it is skipped.</p>
+<p>For checks 1 to 3, <b>20% or more below</b> the normal level is a cheap vote, and <b>25% or more above</b> is a costly vote.</p>
+<p>Checks 1 and 2 are skipped when today's figure is far from the one in the last accounts. That happens after a demerger, when the price is for a smaller company than the accounts describe.</p>
+<h3>Check 4: the growth the price needs</h3>
+<p>A company is worth the cash it will produce in future. ₹100 next year is worth less than ₹100 today, so future cash is reduced by a yearly rate. This is a <b>discounted cash flow</b> (DCF). Nivesh uses an 11% rate, five years of growth, then 4% growth for ever.</p>
+<div class="box"><b>Made-up example</b><p>A company produces ₹10 of free cash per share and grows it 12% a year. The next five years of cash are worth ₹51.37 today, and everything after that is worth ₹155.39. Together that is about <b>₹207 a share</b>.</p></div>
+<p>Because nobody knows the real future growth, the app turns the question around: how much growth does today's price need? At ₹300, the same company would need about <b>22% a year</b>. That is compared with how fast sales have really grown. Needing 5 points more than achieved is a costly vote. Needing 5 points less is a cheap vote. This check is skipped for banks.</p>
+<h3>The answer</h3>
+<table><tr><th>Shown as</th><th>When</th></tr><tr><td>Looks undervalued</td><td>Cheap votes lead by at least half of all checks</td></tr><tr><td>Looks overpriced</td><td>Costly votes lead by at least half of all checks</td></tr><tr><td>Mixed signs</td><td>Some checks say cheap and others costly, with no clear lead</td></tr><tr><td>Looks fairly priced</td><td>Mostly normal votes</td></tr><tr><td>Can't tell</td><td>Fewer than two checks were possible, for example when the company makes a loss</td></tr></table>
+<div class="box"><b>Real example: Suzlon, when two parts of the app disagree</b><p>At ₹31, Suzlon cost 13.4 times its yearly profit against a usual 31.7, so three of four checks voted cheap and it <b>looks undervalued</b>. At the same time its price was 32% below its 200-day average, so the trend rule showed a <b>sell signal</b>. Both are correct answers to different questions. The price is low compared with recent years, and it is still falling.</p></div>
+<div class="box warn"><b>"Usual" covers only about four years</b><p>Free data does not go back further. If a share was overpriced for all of that time, its usual level is too high, and it can look cheap when it is not.</p></div>
+<div class="box warn"><b>Cheap can be a trap</b><p>A share often looks cheap because people expect profit to fall. If profit halves, a P/E of 10 becomes 20 without the price moving. That is why the price verdict always sits beside the business verdict. These verdicts are also <b>untested</b>: unlike the ranking rule, they have no past record.</p></div>
+
+<h2>7. Is the business healthy?</h2>
+<p>Three yearly reports describe a company. The <b>profit and loss statement</b> shows what it sold and kept. The <b>balance sheet</b> shows what it owns and owes. The <b>cash flow statement</b> shows the money that really came in and went out.</p>
+<table><tr><th>Check</th><th>Good</th><th>Bad</th><th>Why it matters</th></tr>
+<tr><td>Return on equity</td><td>15% or more</td><td>Below 8%</td><td>Profit made on the owners' money.</td></tr>
+<tr><td>Long-term sales and profit growth</td><td>10% a year or more</td><td>Below 3%</td><td>Shows if growth lasts beyond one good year.</td></tr>
+<tr><td>Sales and profit this year</td><td>Up 10% or more</td><td>Falling</td><td>Shows the latest direction.</td></tr>
+<tr><td>Cash behind profit</td><td>₹90 or more per ₹100 of profit</td><td>Below ₹60</td><td>Profit can be on paper. Cash is harder to dress up.</td></tr>
+<tr><td>Liabilities per ₹1 of owners' money</td><td>Below ₹0.80</td><td>Above ₹2</td><td>Heavy dues can sink a company in a bad year.</td></tr>
+<tr><td>Short-term assets per ₹1 due</td><td>₹1.50 or more</td><td>Below ₹1</td><td>Can it pay this year's bills?</td></tr>
+<tr><td>Free cash after investment</td><td>Positive every year</td><td>Positive in half the years or fewer</td><td>Money left for owners.</td></tr>
+<tr><td>Unpaid customer bills</td><td></td><td>Grew 15 points faster than sales</td><td>Sales may be booked but not paid for.</td></tr>
+<tr><td>Unsold stock</td><td></td><td>Grew 20 points faster than sales</td><td>Goods may not be selling.</td></tr>
+<tr><td>New shares</td><td></td><td>Share count up over 5%</td><td>Your slice gets smaller.</td></tr>
+<tr><td>Pledged promoter shares</td><td></td><td>Over 5%</td><td>Lenders may sell them if the price falls.</td></tr></table>
+<p>Two well-known formulas can add a warning. The <b>Beneish M-Score</b> combines eight ratios that tend to look odd when profits are being dressed up. A score above -1.78 is flagged. The <b>Altman Z''-Score</b> estimates the risk of bankruptcy, and below 1.1 is the danger zone. Both raise questions; neither proves anything. They are skipped for banks, along with the cash, dues and stock checks.</p>
+<div class="f">score = (good checks − bad checks) ÷ all checks</div>
+<p>0.4 or more is <b>strong</b>, below 0 is <b>weak</b>, and anything between is <b>average</b>. A company that made a loss last year is always weak. With fewer than four checks, the app says it can't tell.</p>
+<div class="box"><b>Real example: Bharat Electronics, year to March 2026</b><p>Sales grew 16% and profit 14%, both good. But each ₹100 of profit came with only ₹25 of operating cash, and money owed by customers grew 41%. The profit looks healthy, but much of it had not yet arrived as cash. Profit alone would not have told you that.</p></div>
+
+<h2>8. The Snowflake: five scores with reasons</h2>
+<p>The Snowflake gives a quick picture of a company from five sides. Each side has up to six checks, and each check is either passed or not.</p>
+<div class="f">score of a side = checks passed ÷ checks that could be done × 6</div>
+<p>A missing figure is marked as unknown and does <b>not</b> count as a fail. A side needs at least three known checks, or it is not scored. The overall score is the average of the scored sides. On the stock page, click a side to see every check with its figure, what it needed and why.</p>
+<table><tr><th>Side</th><th>What it needs</th></tr>
+<tr><td><b>Value</b></td><td>P/E and P/B no higher than the middle of its sector, and no higher than its own usual level. P/E divided by profit growth of 1 or less. The growth its price needs is no more than its past sales growth.</td></tr>
+<tr><td><b>Future</b></td><td>Analysts expect sales and profit to grow 10% or more, and have not cut forecasts by over 1% in 90 days. Latest quarter's sales and profit up 10% or more on a year ago. Able to pay for 10% growth from its own profit.</td></tr>
+<tr><td><b>Past</b></td><td>Sales and profit grew 10% a year or more. A profit every year. Return on equity and on all capital of 15% or more. Keeps at least as much of its sales as profit as before.</td></tr>
+<tr><td><b>Health</b></td><td>Can pay this year's bills. Loans of ₹0.50 or less per ₹1 of owners' money. Yearly cash covers 20% of loans. Profit is 3 times the interest. ₹80 of cash for each ₹100 of profit. Pledged shares of 5% or less.</td></tr>
+<tr><td><b>Dividend</b></td><td>Pays 1.5% of the price, and 3% for a second pass. Pays out 75% of profit or less. Not cut, paid in each of five years, and covered by free cash.</td></tr></table>
+<p>Banks and lenders have their own health checks, because borrowing is their business. A company that pays no dividend is not scored on that side, so it is not punished for it.</p>
+<div class="box"><b>Real example: Bharat Electronics, 4.6 out of 6</b><p>Value 3, Future 6, Past 6, Health 5, Dividend 3. Value lost points because its price needs cash to grow 85% a year, while sales grew 15%. Health lost one because only ₹43 of cash came with each ₹100 of profit over four years.</p></div>
+<div class="box warn"><b>A high score is not a buy signal</b><p>The limits are common rules of thumb. The score has not been tested as a way to pick stocks, and analyst forecasts are often too hopeful.</p></div>
+
+<h2>9. Where the profit goes, and double-checks</h2>
+<h3>Profit analysis (Financials tab)</h3>
+<ul><li><b>Where ₹100 of sales went:</b> running costs, interest, wear and tear, tax, and what was left as profit.</li><li><b>Why profit changed:</b> how much came from more sales, and how much from each cost taking a bigger or smaller share.</li><li><b>How good the returns are:</b> margins, return on equity, and how much debt is behind them, year by year.</li></ul>
+<h3>How figures are checked</h3>
+<p>Two sources match if they are within <b>2%</b> of each other.</p>
+<ul><li><b>Against the NSE filing (Balance Sheet tab).</b> These are the company's own numbers, so they are the best check. A * marks any figure that differs. If they disagree, trust the filing.</li><li><b>Against the AC API.</b> It is asked again every time. It may fill a gap or add an older year in Profit analysis, but only on lines that matched Yahoo in <b>every</b> year both have, and at least two years. Those figures are marked with *. The page also says how old its data is.</li></ul>
+<p>Differences are not always mistakes. Sources can define sales differently, or one can use the parent company alone and another the whole group. Banks differ most often.</p>
+
+<h2>10. The market and its sectors (Market page)</h2>
+<ul><li><b>Today:</b> the main indices, the fear gauge (VIX), how many stocks rose and fell, and how much Indian and foreign funds bought or sold.</li><li><b>Movers:</b> the biggest rises and falls among companies worth over ₹1,000 crore, and stocks with unusually heavy trading.</li><li><b>Themes and results due:</b> the strongest NSE theme indices, and companies reporting in the next week.</li><li><b>Sectors, industries and company sizes:</b> price change, sales and profit growth, P/E, return on equity and debt, side by side.</li></ul>
+<p>Click any sector, industry or size to study it. You see how it differs from the whole market, what ₹100 became over three years beside the Nifty 50, and every company in it, which you can sort. Growth, P/E and returns are those of the <b>middle</b> company, so one giant cannot distort them.</p>
+<h3>Why is a stock moving?</h3>
+<p>On each stock page, "What may be moving it" first compares the day's move with the Nifty 50 and with its industry. If they moved the same way by at least half as much, the move is probably not about the company. Then it lists filings, news, heavy trading and large deals from the last few days. If nothing explains the move, it says the reason is unclear.</p>
+<p>It also leads you to other companies: listed suppliers and customers, once the annual report has been read, and the largest others in the same industry.</p>
+
+<h2>11. Suppliers and customers (Supply Chain tab)</h2>
+<p>The app finds the company's latest annual report on the NSE, and AI picks out what it buys, who it sells to, and which companies are in its own group. Each entry comes with a page number and a quote. The code then checks that the quote really is on that page, and drops the entry if it is not.</p>
+<p>The first time takes a minute or two. After that it is saved. Many reports name few customers or none, so a short list often means the company did not say.</p>
+
+<h2>12. Announcements, contracts and news</h2>
+<p>Listed companies must tell the exchange about important events. Nivesh reads these filings and sorts them by the exchange's own label and keywords: warnings, orders and contracts, results, deals, expansion, and dividends or capital. Routine notices are hidden.</p>
+<p><b>Explain this filing</b> sends the official PDF to Gemini and returns what happened, the value, the other party and any concerns. The code then compares the value with last year's sales.</p>
+<div class="box"><b>Real example</b><p>On 23 December 2026 Bharat Electronics announced ₹1,035 crore of new orders. That sounds huge, but it is 3.9% of its yearly sales. The same order would transform a small company.</p></div>
+<p>The News &amp; Filings tab puts filings, newspaper stories and rumours in one list. Each entry carries a label: Official, Reported, Rumour, Company replied, Company called it false, or Other website. "Load older news" goes back three months at a time. The AI summary reads <b>only the headlines</b>, not the articles. AI can make mistakes, so open the original before acting on it.</p>
+
+<h2>13. IPOs</h2>
+<p>In an IPO, a company sells shares to the public for the first time. The page ranks open and upcoming IPOs, with the strongest on the checks at the top. Each one has its own research page, read from its official prospectus.</p>
+<p>AI finds the figures in the prospectus, often 400 to 600 pages long. A figure is accepted only if it is printed on the page the AI names. Fixed rules then judge them:</p>
+<table><tr><th>Check</th><th>Good</th><th>Concern</th></tr>
+<tr><td>Sales growth</td><td>15% a year or more</td><td>Below 5%</td></tr>
+<tr><td>Profit</td><td>A profit, and higher than at the start</td><td>A loss</td></tr>
+<tr><td>Return on owners' money</td><td>15% or more</td><td>Below 8%</td></tr>
+<tr><td>Loans per ₹1 of owners' money</td><td>₹0.50 or less</td><td>Above ₹1</td></tr>
+<tr><td>Cash from the business</td><td>Positive every full year</td><td>Negative last year</td></tr>
+<tr><td>Sales from the 10 largest customers</td><td>Below 40%</td><td>75% or more, or 30% from one</td></tr>
+<tr><td>Share of the money going to selling owners</td><td>25% or less</td><td>75% or more</td></tr>
+<tr><td>Possible dues and claims, against owners' money</td><td>Below 5%</td><td>Above 25%</td></tr>
+<tr><td>P/E against similar listed companies</td><td>10% or more below</td><td>25% or more above</td></tr></table>
+<div class="f">ranking score = (good − concerns) ÷ checks that could be done × 100</div>
+<p>With fewer than five known checks, an IPO is not ranked. The research page also shows the accounts, debts, main customers and suppliers, use of the money, similar companies and main risks, with page numbers. The lists show demand ("3×" means three shares were asked for each one on offer) and mark SME issues, which are smaller, riskier and harder to sell.</p>
+<div class="box"><b>Real example: Krishna Buildspace, 4 good and 2 concerns of 7</b><p>Sales grew 22% a year and it earned 31% on the owners' money. But its 10 largest customers bring 99% of sales, and the business brought in cash in only 1 of 3 years.</p></div>
+<div class="box warn"><b>First place does not mean the price will rise</b><p>It means the company looks healthiest on these checks. Companies often look their best just before an IPO. Of the past year's 131 main-board IPOs, 95 closed their first day above the issue price, but 46 are now below it. AI can also pick the wrong line, so check key figures in the prospectus.</p></div>
+
+<h2>14. Screener, Watchlist and other tools</h2>
+<ul><li><b>Experts</b> shows what brokerages and market experts published about stocks, IPOs and the market, each with its source. The lists come from public news feeds. AI collects the reasons only when you press a button, the answer is saved, and there are at most 40 such requests a day. These are opinions: of 44 "buy" calls from October to December 2025, only 34% reached their target within a year.</li><li><b>Search</b> finds companies by symbol, name, old name or nickname, and forgives small typing mistakes.</li><li><b>Screener</b> filters about 2,500 companies by P/E, returns, debt, growth, dividend, size and sector. A company with a missing figure is left out of any filter that needs it.</li><li><b>Watchlist</b> follows stocks and sets alerts for a price, heavy trading or RSI. RSI runs from 0 to 100 and shows how one-sided recent moves were. Alerts are checked every 10 minutes, but only while the backend is running on your PC. Each goes off once.</li><li><b>Backtester</b> tests a buying and selling rule on one stock's past. You can save a strategy and compare it with simply holding the stock. A rule with few trades may only look good by luck.</li><li><b>Behavior</b> reads your broker's trade file and looks for habits such as selling winners too early. Rows it cannot understand are reported, never filled in.</li></ul>
+
+<h2>15. Phone alerts</h2>
+<p>These are separate from Watchlist alerts. A small job is ready to run on GitHub's computers each weekday after the market closes, even when your PC is off. It is separate from Daily Brief. It starts only after this work is put on GitHub and you set up its own Telegram bot; the README has the steps.</p>
+<ol><li>It downloads about two years of prices for every stock, because a rank needs the whole market.</li><li>It works out signals for today and for the previous trading day.</li><li>It messages you only if a stock <b>newly</b> gets a sell signal, <b>newly</b> leaves the best 60, or the company files a warning.</li><li>On the first trading day of each week it sends a summary of everything you own.</li><li>If the check fails, it tells you, so silence is not mistaken for good news.</li></ol>
+<p>Only your stock symbols are stored, as a hidden GitHub secret. Quantities and buying prices stay in your browser. When you buy or sell, update the symbol list.</p>
+
+<h2>16. What each part is built with</h2>
+<table><tr><th>Part</th><th>Tool</th><th>Job</th></tr><tr><td>What you see</td><td>Next.js, React, Tailwind</td><td>Pages, tables and charts in the browser</td></tr><tr><td>The brain</td><td>Python with FastAPI</td><td>Collects data, runs every formula, answers the pages</td></tr><tr><td>Number work</td><td>pandas and NumPy</td><td>Handles millions of prices quickly</td></tr><tr><td>Prices and accounts</td><td>yfinance</td><td>Reads Yahoo Finance</td></tr><tr><td>Reading documents</td><td>Google Gemini</td><td>Explains filings and headlines, and finds facts in annual reports and prospectuses</td></tr><tr><td>Saved items</td><td>SQLite</td><td>Keeps your watchlist, alerts, strategies and documents already read in a file on your PC</td></tr><tr><td>Phone alerts</td><td>GitHub Actions and Telegram</td><td>Runs on schedule and messages you</td></tr></table>
+<p>When you open a page, the browser asks the Python server, which collects the data, applies the rules and sends back the result. Prices are saved on your PC and refreshed when they are over eight hours old. The first download takes a few minutes.</p>
+
+<h2>17. What it cannot do</h2>
+<ul><li>Promise a profit, or predict a price.</li><li>Tell you if an investment suits your own situation.</li><li>Place orders. You always buy and sell yourself.</li><li>Judge management, products or new government rules.</li><li>Always know why a price moved. Often nobody does.</li><li>Always be available. Free sources can block, delay or change their data.</li><li>Give every company a verdict in one go. Verdicts and Snowflakes are worked out for each stock you open. The Screener covers the whole market, but only with single figures.</li><li>Work on your phone when your PC is off. It runs on your PC only.</li></ul>
+<div class="box warn"><b>Your holdings live in one browser</b><p>The Portfolio page keeps your quantities and buying prices in the browser you typed them into. Clearing that browser's data deletes them.</p></div>
+
+<h2>18. A sensible way to use it</h2>
+<ol><li>Keep emergency savings apart, and clear costly loans before buying shares.</li><li>Use the app on paper for a few months. Write down what you would have bought and sold.</li><li>Once a month, look at Ideas. Remove companies with weak fundamentals or worrying filings if they bother you, knowing the tested rule did not do this.</li><li>For any stock you like, read the verdict, the failed Snowflake checks, the Balance Sheet warnings and the latest announcements. Compare it with its industry on the Market page. Then try to write down why it could go wrong.</li><li>Spread your money, and never use borrowed money.</li><li>Decide your exit before you buy, and compare yourself with the Nifty once a year.</li></ol>
+
+<h2>19. Word list</h2>
+<table><tr><td><b>Crore / lakh crore</b></td><td>1 crore = 1,00,00,000. 1 lakh crore = 1,00,000 crore.</td></tr><tr><td><b>Dividend</b></td><td>Part of the profit paid to shareholders.</td></tr><tr><td><b>Equity / net worth</b></td><td>What the company owns minus what it owes.</td></tr><tr><td><b>Free cash flow</b></td><td>Cash left after running and investing in the business.</td></tr><tr><td><b>Fundamentals</b></td><td>The health of the business itself, not its share price.</td></tr><tr><td><b>Liquidity</b></td><td>How easily a share can be bought or sold.</td></tr><tr><td><b>Market capitalisation</b></td><td>Share price × number of shares: the price of the whole company.</td></tr><tr><td><b>Median</b></td><td>The middle value when numbers are lined up. Extreme values do not distort it.</td></tr><tr><td><b>Momentum</b></td><td>The tendency of rising stocks to keep rising for a while.</td></tr><tr><td><b>Prospectus (RHP)</b></td><td>The official document a company must publish before an IPO.</td></tr><tr><td><b>Promoter</b></td><td>The founders or main controlling owners.</td></tr><tr><td><b>Volatility</b></td><td>How widely a price swings.</td></tr></table>
+</body></html>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { Calculator, Sparkles, HelpCircle } from "lucide-react";
 import GlossaryTooltip from "./GlossaryTooltip";
 
@@ -14,10 +15,43 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
   const [discountRate, setDiscountRate] = useState<number>(11.0);
   const [terminalGrowth, setTerminalGrowth] = useState<number>(4.0);
 
-  // Realistic 2-stage DCF calculation
+  const [fcfPerShare, setFcfPerShare] = useState<number | null>(null);
+  const [note, setNote] = useState("Loading free cash flow…");
+
+  useEffect(() => {
+    let cancelled = false;
+    setFcfPerShare(null);
+    setNote("Loading free cash flow…");
+    api
+      .get<{ reverse_dcf: { available: boolean; fcf_per_share: number | null; explanation: string } }>(
+        `/api/companies/${encodeURIComponent(ticker)}/valuation-bands`
+      )
+      .then(({ reverse_dcf }) => {
+        if (cancelled) return;
+        if (reverse_dcf.available) setFcfPerShare(reverse_dcf.fcf_per_share);
+        else setNote(reverse_dcf.explanation);
+      })
+      .catch(() => {
+        if (!cancelled) setNote("Free cash flow data is unavailable right now.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ticker]);
+
+  if (fcfPerShare === null) {
+    return (
+      <div className="bg-surface border border-border rounded-card p-6 space-y-2">
+        <h3 className="font-heading font-bold text-lg text-neutralText">2-Stage DCF Valuation Model ({ticker})</h3>
+        <p className="text-sm text-mutedText">{note}</p>
+      </div>
+    );
+  }
+
+  // 2-stage DCF calculation
   // Stage 1: 5-year cash flow projection
   let pvCashFlows = 0;
-  let currentFCF = Math.max(1, currentPrice * 0.045); // Baseline Free Cash Flow yield per share (~4.5%)
+  let currentFCF = fcfPerShare; // average reported free cash flow per share, up to 3 years
   const r = Math.max(0.05, discountRate / 100.0);
   const g = revGrowth / 100.0;
   const t_g = Math.min(r - 0.01, terminalGrowth / 100.0); // Ensure discount rate > terminal growth
@@ -55,9 +89,8 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
       <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/8 border border-amber-500/20 text-xs text-amber-300">
         <HelpCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <span>
-          <strong>Illustration model:</strong> FCF baseline assumed at ~4.5% yield of current price.
-          For precision, cross-check against actual Free Cash Flow per share from the Financials tab.
-          Adjust growth and discount sliders to model your own assumptions.
+          <strong>Starting point:</strong> average reported free cash flow of ₹{fcfPerShare.toFixed(2)} per share (up to the last 3 years).
+          The result depends heavily on the growth and discount rates you choose below.
         </span>
       </div>
 

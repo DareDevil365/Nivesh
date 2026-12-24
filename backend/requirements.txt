@@ -8,3 +8,4 @@ httpx>=0.26.0
 python-dotenv>=1.0.0
 redis>=5.0.0
 supabase>=2.3.0
+pypdf>=5.0.0

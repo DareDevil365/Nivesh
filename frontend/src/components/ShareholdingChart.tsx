@@ -19,8 +19,7 @@ interface ShareholdingCategory {
   category: string;
   key: string;
   pct: number;
-  trend: number[];
-  color: string;
+  trend: (number | null)[];
 }
 
 interface ShareholdingData {
@@ -28,10 +27,9 @@ interface ShareholdingData {
   quarters: string[];
   breakdown: ShareholdingCategory[];
   pledged_pct: number | null;
+  promoter_history?: { date: string; promoter: number }[];
   data_source: string;
   message?: string;
-  note?: string;
-  fii_dii_estimated?: boolean;
 }
 
 interface ShareholdingChartProps {
@@ -44,8 +42,6 @@ const CATEGORY_COLORS: Record<string, string> = {
   FII: "#3B82F6",
   DII: "#9333EA",
   "Public & Others": "#8FA096",
-  "Promoter & Insiders": "#2ECC71",
-  "Institutional Holdings": "#3B82F6",
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -133,7 +129,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
   const chartData = data.quarters.map((q, qIdx) => {
     const item: any = { quarter: q };
     data.breakdown.forEach((b) => {
-      item[b.category] = b.trend[qIdx] !== undefined ? b.trend[qIdx] : b.pct;
+      item[b.category] = b.trend[qIdx];
     });
     return item;
   });
@@ -141,7 +137,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
   // Pie-style summary tiles for current snapshot
   const latest = data.breakdown.map((b) => ({
     ...b,
-    current: b.trend[b.trend.length - 1] ?? b.pct,
+    current: b.pct,
   }));
 
   return (
@@ -157,6 +153,10 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
           <span className="text-xs px-2.5 py-0.5 rounded bg-negative/20 text-negative border border-negative/30 font-medium">
             Promoter Pledged: {data.pledged_pct}%
           </span>
+        ) : data.pledged_pct == null ? (
+          <span className="text-xs px-2.5 py-0.5 rounded bg-bg text-mutedText border border-border font-medium">
+            Pledge data unavailable
+          </span>
         ) : (
           <span className="text-xs px-2.5 py-0.5 rounded bg-positive/20 text-positive border border-positive/30 font-medium">
             Zero Promoter Pledge
@@ -171,7 +171,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
             <div className="flex items-center justify-center gap-1.5 mb-1">
               <span
                 className="w-2.5 h-2.5 rounded-full inline-block flex-shrink-0"
-                style={{ backgroundColor: CATEGORY_COLORS[b.category] || b.color }}
+                style={{ backgroundColor: CATEGORY_COLORS[b.category] }}
               />
               <span className="text-[10px] text-mutedText font-semibold uppercase tracking-wide">
                 {b.category}
@@ -199,7 +199,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
               stroke="#8FA096"
               tick={{ fontSize: 11 }}
               tickLine={false}
-              domain={[0, 100]}
+              domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} allowDataOverflow
               unit="%"
             />
             <Tooltip content={<CustomTooltip />} />
@@ -209,7 +209,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
                 key={b.category}
                 dataKey={b.category}
                 stackId="a"
-                fill={CATEGORY_COLORS[b.category] || b.color}
+                fill={CATEGORY_COLORS[b.category]}
                 radius={b.category === data.breakdown[data.breakdown.length - 1].category ? [4, 4, 0, 0] : [0, 0, 0, 0]}
               />
             ))}
@@ -217,31 +217,16 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
         </ResponsiveContainer>
       </div>
 
-      {/* FII/DII Estimated Split Warning */}
-      {data.fii_dii_estimated && (
-        <div className="mx-6 mb-3 mt-2 flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/25 rounded-lg text-[11px] text-amber-300">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
-          <span>
-            <span className="font-semibold">Estimated Split:</span> FII and DII figures are a 50/50 approximation of total institutional holdings — official quarterly breakdown is not available from this data source.
-            {" "}
-            <a
-              href={`https://www.nseindia.com/get-quotes/equity?symbol=${ticker.replace(".NS","").replace(".BO","")}`}
-              target="_blank" rel="noreferrer"
-              className="underline font-semibold hover:text-amber-200 transition-colors"
-            >
-              View NSE Official Data →
-            </a>
-          </span>
+      {!!data.promoter_history?.length && (
+        <div className="px-6 pb-3 text-xs text-mutedText">
+          <span className="font-semibold text-neutralText">Promoter holding filed with the NSE: </span>
+          {data.promoter_history.slice(0, 5).map((h) => `${h.date.slice(0, 7)}: ${h.promoter}%`).join(" · ")}
         </div>
       )}
 
-      {/* Older general note if any */}
-      {data.note && !data.fii_dii_estimated && (
-        <div className="px-6 py-2 border-t border-border/50 text-[10px] text-mutedText flex items-center gap-1">
-          <AlertCircle className="w-3 h-3 text-amber-400 flex-shrink-0" />
-          {data.note}
-        </div>
-      )}
+      <p className="px-6 py-2 border-t border-border/50 text-[10px] text-mutedText">
+        From the shareholding files the company submits to the NSE. FII = foreign funds, DII = Indian funds, insurers and banks.
+      </p>
     </div>
   );
 };

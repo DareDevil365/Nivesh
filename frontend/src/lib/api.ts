@@ -3,9 +3,9 @@
  *
  * - In production (Vercel): When running in any browser outside localhost/127.0.0.1,
  *   API_BASE automatically resolves to "" (relative URL), sending fetches to /api/...
- *   which Next.js and Vercel route to the Python serverless function.
+ *   which src/app/api/[...path]/route.ts forwards to BACKEND_URL.
  *
- * - In development: Next.js dev server rewrites /api/* -> http://127.0.0.1:8000/api/*
+ * - In development: the same route forwards /api/* -> http://127.0.0.1:8000/api/*
  */
 
 function getApiBase(): string {

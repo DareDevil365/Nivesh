@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { SearchAutocomplete } from "@/components/SearchAutocomplete";
 import { EquityCurveChart } from "@/components/EquityCurveChart";
 import { api } from "@/lib/api";
+import { errorText } from "@/lib/research";
 import { 
   BrainCircuit, 
   Play, 
@@ -61,6 +62,19 @@ function BacktesterContent() {
     const urlStrategy = searchParams.get("strategy");
     if (urlTicker) setTicker(urlTicker);
     if (urlStrategy) setNlPrompt(urlStrategy);
+
+    const savedId = searchParams.get("saved");
+    if (!savedId) return;
+    api
+      .get<{ leaderboard: { id: string; name: string; strategy: any }[] }>("/api/leaderboard")
+      .then(({ leaderboard }) => {
+        const saved = leaderboard.find((s) => s.id === savedId);
+        if (!saved) throw new Error("not found");
+        fillForm(saved.strategy);
+        setStrategyName(saved.name);
+      })
+      .catch(() => setErrorMessage("The saved strategy could not be opened."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
   const [entryIndicator, setEntryIndicator] = useState("RSI");
   const [entryCondition, setEntryCondition] = useState("crosses_below");
@@ -86,6 +100,9 @@ function BacktesterContent() {
 
   const [isRunning, setIsRunning] = useState(false);
   const [results, setResults] = useState<BacktestResults | null>(null);
+  const [tested, setTested] = useState<object | null>(null); // the rules behind the results shown
+  const [strategyName, setStrategyName] = useState("");
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -145,13 +162,6 @@ function BacktesterContent() {
       end: "2023-04-30",
       desc: "Concentrated short report volatility",
     },
-    {
-      label: "Harshad Mehta Scam (1992)",
-      ticker: "RELIANCE.NS",
-      start: "1992-03-01",
-      end: "1992-06-30",
-      desc: "⚠️ SENSEX index-level approximation",
-    },
   ];
 
   const handleApplyPreset = (p: typeof presets[0]) => {
@@ -159,6 +169,38 @@ function BacktesterContent() {
     setStartDate(p.start);
     setEndDate(p.end);
     setScenarioLabel(p.label);
+  };
+
+  const fillForm = (s: any) => {
+    if (s.ticker) setTicker(s.ticker);
+    if (s.entry_rule) {
+      setEntryIndicator(s.entry_rule.indicator || "RSI");
+      setEntryCondition(s.entry_rule.condition || "crosses_below");
+      setEntryValue(String(s.entry_rule.value ?? 30));
+    }
+    if (s.exit_rule) {
+      setExitIndicator(s.exit_rule.indicator || "RSI");
+      setExitCondition(s.exit_rule.condition || "crosses_above");
+      setExitValue(String(s.exit_rule.value ?? 70));
+    }
+    if (s.position_sizing?.amount) setCapital(String(s.position_sizing.amount));
+    if (s.stop_loss_pct) setStopLossPct(String(s.stop_loss_pct));
+    if (s.take_profit_pct) setTakeProfitPct(String(s.take_profit_pct));
+    if (s.date_range) {
+      setStartDate(s.date_range.start || "2020-02-01");
+      setEndDate(s.date_range.end || "2020-08-31");
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaveMessage("Saving…");
+    try {
+      await api.post("/api/leaderboard", { name: strategyName, strategy: tested });
+      setSaveMessage("Saved.");
+    } catch (error) {
+      setSaveMessage(errorText(error, "The strategy was not saved."));
+    }
   };
 
   const handleParseNL = async () => {
@@ -177,23 +219,7 @@ function BacktesterContent() {
         const s = data.strategy_json;
         setParseSource(data.source === "gemini_ai" ? "Gemini AI" : "Rule Engine");
 
-        if (s.ticker) setTicker(s.ticker);
-        if (s.entry_rule) {
-          setEntryIndicator(s.entry_rule.indicator || "RSI");
-          setEntryCondition(s.entry_rule.condition || "crosses_below");
-          setEntryValue(String(s.entry_rule.value || 30));
-        }
-        if (s.exit_rule) {
-          setExitIndicator(s.exit_rule.indicator || "RSI");
-          setExitCondition(s.exit_rule.condition || "crosses_above");
-          setExitValue(String(s.exit_rule.value || 70));
-        }
-        if (s.stop_loss_pct) setStopLossPct(String(s.stop_loss_pct));
-        if (s.take_profit_pct) setTakeProfitPct(String(s.take_profit_pct));
-        if (s.date_range) {
-          setStartDate(s.date_range.start || "2020-02-01");
-          setEndDate(s.date_range.end || "2020-08-31");
-        }
+        fillForm(s);
         if (s.scenario_label) setScenarioLabel(s.scenario_label);
       }
     } catch (err: any) {
@@ -231,6 +257,8 @@ function BacktesterContent() {
         setErrorMessage(data.error);
       } else {
         setResults(data);
+        setTested(payload);
+        setSaveMessage(null);
         setTimeout(() => {
           resultsRef.current?.scrollIntoView({ behavior: "smooth" });
         }, 100);
@@ -352,6 +380,7 @@ function BacktesterContent() {
             <label className="text-xs font-medium text-mutedText">Target Ticker</label>
             <SearchAutocomplete
               placeholder="Search ticker..."
+              openPage={false}
               onSelect={(selected) => setTicker(selected)}
             />
             <span className="text-[10px] text-primary font-mono font-semibold">Active: {ticker}</span>
@@ -420,6 +449,8 @@ function BacktesterContent() {
               >
                 <option value="crosses_below">Crosses Below</option>
                 <option value="crosses_above">Crosses Above</option>
+                {entryIndicator === "BOLLINGER" && <option value="touches_lower">Touches Lower Band</option>}
+                {entryIndicator === "BOLLINGER" && <option value="touches_upper">Touches Upper Band</option>}
               </select>
 
               <input
@@ -457,6 +488,8 @@ function BacktesterContent() {
               >
                 <option value="crosses_above">Crosses Above</option>
                 <option value="crosses_below">Crosses Below</option>
+                {exitIndicator === "BOLLINGER" && <option value="touches_upper">Touches Upper Band</option>}
+                {exitIndicator === "BOLLINGER" && <option value="touches_lower">Touches Lower Band</option>}
               </select>
 
               <input
@@ -514,6 +547,13 @@ function BacktesterContent() {
       {/* Backtest Results Dashboard */}
       {results && (
         <div ref={resultsRef} className="space-y-6 pt-4 border-t border-border">
+          <form onSubmit={handleSave} className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="sr-only" htmlFor="strategy-name">Strategy name</label>
+            <input id="strategy-name" maxLength={80} value={strategyName} onChange={(e) => setStrategyName(e.target.value)} placeholder="Name this strategy" className="bg-bg border border-border rounded-lg px-3 py-2 text-neutralText focus:outline-none focus:border-primary" />
+            <button type="submit" className="px-4 py-2 rounded-lg border border-primary/40 bg-primary/20 font-semibold text-neutralText hover:bg-primary/30">Save strategy</button>
+            {saveMessage && <span className="text-mutedText">{saveMessage}</span>}
+            <a href="/leaderboard" className="font-semibold text-positive hover:underline">My saved strategies</a>
+          </form>
           {/* Results Summary Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">

@@ -8,26 +8,30 @@ import { Layers, Loader2, ArrowUpDown, ChevronDown, ChevronUp, Check } from "luc
 interface PeerStock {
   ticker: string;
   name: string;
-  price: number;
-  pe: number;
-  pb: number;
-  roe: number;
-  roce: number;
-  debt_equity: number;
-  div_yield: number;
-  snowflake_score: number;
+  market_cap: number;
+  current_price: number | null;
+  pe: number | null;
+  pb: number | null;
+  roe: number | null;
+  roce: number | null;
+  debt_equity: number | null;
+  revenue_growth: number | null;
+  eps_growth: number | null;
 }
 
 interface PeerComparisonProps {
   currentTicker: string;
 }
 
-type SortField = "name" | "price" | "pe" | "pb" | "roe" | "roce" | "debt_equity" | "div_yield" | "snowflake_score";
+type SortField = Exclude<keyof PeerStock, "ticker">;
+
+const percent = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}%`);
+const level = (v: number | null, good: number, bad: number) => (v === null ? "" : v >= good ? "text-positive" : v < bad ? "text-negative" : "");
 
 export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker }) => {
   const [peers, setPeers] = useState<PeerStock[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sortField, setSortField] = useState<SortField>("snowflake_score");
+  const [sortField, setSortField] = useState<SortField>("market_cap");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   useEffect(() => {
@@ -57,19 +61,17 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
   };
 
   const sortedPeers = [...peers].sort((a, b) => {
-    let aVal: any = a[sortField] ?? 0;
-    let bVal: any = b[sortField] ?? 0;
-    if (typeof aVal === "string") {
-      return sortOrder === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-    }
-    return sortOrder === "asc" ? aVal - bVal : bVal - aVal;
+    const [x, y] = [a[sortField], b[sortField]];
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // missing figures go last
+    const order = typeof x === "string" ? x.localeCompare(y as string) : x - (y as number);
+    return sortOrder === "asc" ? order : -order;
   });
 
   if (loading) {
     return (
       <div className="w-full h-48 border border-border bg-surface rounded-card flex items-center justify-center text-mutedText text-sm gap-2">
         <Loader2 className="w-4 h-4 animate-spin text-primary" />
-        <span>Loading Sector Peer Matrix...</span>
+        <span>Finding similar companies…</span>
       </div>
     );
   }
@@ -82,14 +84,14 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
         <div>
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
             <Layers className="w-4 h-4 text-primary" />
-            Sector Peer Benchmarking Matrix
+            Similar companies
           </h3>
           <p className="text-xs text-mutedText mt-0.5">
-            Click column headers to sort by metrics. Highlighted row is current stock.
+            Closest in size within the same industry. Click a heading to sort. Growth compares the last 12 months with the 12 before.
           </p>
         </div>
         <span className="text-xs text-mutedText font-semibold bg-bg px-2.5 py-1 rounded border border-border">
-          {peers.length} Competitors
+          {peers.length - 1} companies
         </span>
       </div>
 
@@ -99,14 +101,15 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
             <tr>
               {[
                 { key: "name", label: "Company" },
-                { key: "price", label: "Price (₹)", align: "right" },
+                { key: "market_cap", label: "Size (₹ cr)", align: "right" },
+                { key: "current_price", label: "Price (₹)", align: "right" },
                 { key: "pe", label: "P/E", align: "right" },
                 { key: "pb", label: "P/B", align: "right" },
                 { key: "roe", label: "ROE (%)", align: "right" },
                 { key: "roce", label: "ROCE (%)", align: "right" },
                 { key: "debt_equity", label: "D/E", align: "right" },
-                { key: "div_yield", label: "Div Yield (%)", align: "right" },
-                { key: "snowflake_score", label: "Snowflake Score", align: "right" },
+                { key: "revenue_growth", label: "Sales growth", align: "right" },
+                { key: "eps_growth", label: "Profit growth", align: "right" },
               ].map((col) => (
                 <th
                   key={col.key}
@@ -132,11 +135,8 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
-            {sortedPeers.map((p: any) => {
+            {sortedPeers.map((p) => {
               const isCurrent = p.ticker === currentTicker;
-              const priceVal = p.current_price ?? p.price;
-              const totalScore = p.snowflake_total ?? p.snowflake_score ?? 0;
-
               return (
                 <tr
                   key={p.ticker}
@@ -160,34 +160,15 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
                       )}
                     </Link>
                   </td>
-                  <td className="p-3 text-right font-mono">
-                    {priceVal ? `₹${priceVal.toLocaleString("en-IN")}` : "N/A"}
-                  </td>
-                  <td className="p-3 text-right font-mono">
-                    {p.pe ? `${p.pe}x` : "N/A"}
-                  </td>
-                  <td className="p-3 text-right font-mono">
-                    {p.pb ? `${p.pb}x` : "N/A"}
-                  </td>
-                  <td className={`p-3 text-right font-mono ${p.roe > 15 ? "text-positive" : p.roe < 8 ? "text-negative" : ""}`}>
-                    {p.roe ? `${p.roe}%` : "N/A"}
-                  </td>
-                  <td className={`p-3 text-right font-mono ${p.roce > 15 ? "text-positive" : p.roce < 8 ? "text-negative" : ""}`}>
-                    {p.roce ? `${p.roce}%` : "N/A"}
-                  </td>
-                  <td className={`p-3 text-right font-mono ${p.debt_equity < 0.5 ? "text-positive" : p.debt_equity > 1.5 ? "text-negative" : ""}`}>
-                    {p.debt_equity != null ? p.debt_equity : "N/A"}
-                  </td>
-                  <td className="p-3 text-right font-mono text-secondary">
-                    {p.div_yield ? `${p.div_yield}%` : "0%"}
-                  </td>
-                  <td className="p-3 text-right font-mono">
-                    <span className={`inline-block px-2 py-0.5 rounded font-bold text-xs ${
-                      totalScore >= 18 ? "bg-positive/20 text-positive" : totalScore >= 12 ? "bg-amber-500/20 text-amber-400" : "bg-negative/20 text-negative"
-                    }`}>
-                      {totalScore}/30
-                    </span>
-                  </td>
+                  <td className="p-3 text-right font-mono">{Math.round(p.market_cap / 1e7).toLocaleString("en-IN")}</td>
+                  <td className="p-3 text-right font-mono">{p.current_price?.toLocaleString("en-IN") ?? "—"}</td>
+                  <td className="p-3 text-right font-mono">{p.pe ?? "—"}</td>
+                  <td className="p-3 text-right font-mono">{p.pb ?? "—"}</td>
+                  <td className={`p-3 text-right font-mono ${level(p.roe, 15, 8)}`}>{percent(p.roe)}</td>
+                  <td className={`p-3 text-right font-mono ${level(p.roce, 15, 8)}`}>{percent(p.roce)}</td>
+                  <td className="p-3 text-right font-mono">{p.debt_equity ?? "—"}</td>
+                  <td className={`p-3 text-right font-mono ${level(p.revenue_growth, 10, 0)}`}>{percent(p.revenue_growth)}</td>
+                  <td className={`p-3 text-right font-mono ${level(p.eps_growth, 10, 0)}`}>{percent(p.eps_growth)}</td>
                 </tr>
               );
             })}

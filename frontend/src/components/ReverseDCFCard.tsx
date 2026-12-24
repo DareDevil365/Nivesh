@@ -4,21 +4,27 @@ import React, { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Calculator, Sparkles, Loader2, Info } from "lucide-react";
 
+type CaseId = "bear" | "base" | "bull";
+
 interface ReverseDCFData {
   ticker: string;
-  current_price: number;
+  current_price: number | null;
   reverse_dcf: {
-    implied_growth_pct: number;
+    available: boolean;
+    implied_growth_pct: number | null;
     discount_rate_wacc_pct: number;
     terminal_growth_pct: number;
     explanation: string;
-    matrix: {
-      bear_target: number;
-      base_target: number;
-      bull_target: number;
-    };
+    matrix: Record<`${CaseId}_target`, number> | null;
+    scenarios: Record<CaseId, { growth_pct: number; discount_pct: number }>;
   };
 }
+
+const CASES: { id: CaseId; label: string; box: string; text: string }[] = [
+  { id: "bear", label: "Bear Case Value", box: "bg-negative/5 border-negative/20", text: "text-negative" },
+  { id: "base", label: "Base Case Value", box: "bg-primary/10 border-primary/30", text: "text-positive" },
+  { id: "bull", label: "Bull Case Value", box: "bg-positive/5 border-positive/20", text: "text-positive" },
+];
 
 export default function ReverseDCFCard({ ticker }: { ticker: string }) {
   const [data, setData] = useState<ReverseDCFData | null>(null);
@@ -50,8 +56,8 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
 
   if (!data) return null;
 
-  const { reverse_dcf, current_price } = data;
-  const { matrix } = reverse_dcf;
+  const { reverse_dcf } = data;
+  const { matrix, scenarios } = reverse_dcf;
 
   return (
     <div className="border border-border bg-surface rounded-card p-6 space-y-6">
@@ -71,7 +77,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
         <div className="space-y-1 text-center md:text-left">
           <div className="text-xs font-semibold text-mutedText uppercase">Market Implied 5-Yr FCF Growth Rate</div>
           <div className="font-heading font-bold text-3xl text-positive">
-            {reverse_dcf.implied_growth_pct}% / Year
+            {reverse_dcf.implied_growth_pct === null ? "N/A" : `${reverse_dcf.implied_growth_pct}% / Year`}
           </div>
           <p className="text-xs text-mutedText">{reverse_dcf.explanation}</p>
         </div>
@@ -82,26 +88,22 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
         </div>
       </div>
 
-      {/* Bear / Base / Bull Target Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-lg bg-negative/5 border border-negative/20 text-center space-y-1">
-          <span className="text-xs font-bold text-negative">Bear Case Target</span>
-          <div className="font-heading font-bold text-2xl text-neutralText">₹{matrix.bear_target.toLocaleString("en-IN")}</div>
-          <div className="text-[11px] text-mutedText">8% FCF Growth · 12% WACC</div>
+      {/* Bear / Base / Bull scenarios */}
+      {matrix && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {CASES.map(({ id, label, box, text }) => (
+            <div key={id} className={`p-4 rounded-lg border text-center space-y-1 ${box}`}>
+              <span className={`text-xs font-bold ${text}`}>{label}</span>
+              <div className="font-heading font-bold text-2xl text-neutralText">
+                ₹{matrix[`${id}_target`].toLocaleString("en-IN")}
+              </div>
+              <div className="text-[11px] text-mutedText">
+                {scenarios[id].growth_pct}% FCF growth · {scenarios[id].discount_pct}% discount rate
+              </div>
+            </div>
+          ))}
         </div>
-
-        <div className="p-4 rounded-lg bg-primary/10 border border-primary/30 text-center space-y-1 ring-1 ring-primary/30">
-          <span className="text-xs font-bold text-positive">Base Case Target</span>
-          <div className="font-heading font-bold text-2xl text-neutralText">₹{matrix.base_target.toLocaleString("en-IN")}</div>
-          <div className="text-[11px] text-mutedText">12% FCF Growth · 11% WACC</div>
-        </div>
-
-        <div className="p-4 rounded-lg bg-positive/5 border border-positive/20 text-center space-y-1">
-          <span className="text-xs font-bold text-positive">Bull Case Target</span>
-          <div className="font-heading font-bold text-2xl text-neutralText">₹{matrix.bull_target.toLocaleString("en-IN")}</div>
-          <div className="text-[11px] text-mutedText">18% FCF Growth · 10% WACC</div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

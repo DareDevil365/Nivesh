@@ -11,7 +11,6 @@ const GLOSSARY_TERMS: Record<string, string> = {
   "Dividend Yield": "Annual dividend payment divided by current share price, expressed as a percentage.",
   "RSI": "Relative Strength Index (14) momentum oscillator ranging 0-100. Below 30 suggests oversold conditions, above 70 suggests overbought.",
   "MACD": "Moving Average Convergence Divergence tracks trend strength and direction by measuring differences between moving averages.",
-  "Snowflake": "Interactive 5-pillar visual radar evaluating Value, Future, Past, Health, and Dividend strength.",
   "Promoter Holding": "Percentage of share capital owned by founding promoters. High holding (>50%) reflects strong insider confidence."
 };
 

@@ -24,13 +24,7 @@ export default function SectorHeatmap() {
         const data = await api.get<{ heatmap: SectorData[] }>("/api/screener/sector-heatmap");
         setHeatmap(data.heatmap || []);
       } catch (err) {
-        // Fallback sample sector heatmap if local backend starting
-        setHeatmap([
-          { sector: "Information Technology", total_market_cap: 3500000000000, avg_change_pct: 1.15, stock_count: 2, top_stocks: [{ ticker: "TCS.NS", name: "TCS", change_pct: 0.85 }, { ticker: "INFY.NS", name: "Infosys", change_pct: 1.45 }] },
-          { sector: "Financial Services", total_market_cap: 4200000000000, avg_change_pct: 0.85, stock_count: 3, top_stocks: [{ ticker: "HDFCBANK.NS", name: "HDFC Bank", change_pct: 0.60 }, { ticker: "ICICIBANK.NS", name: "ICICI Bank", change_pct: 1.10 }] },
-          { sector: "Energy & Oil", total_market_cap: 2900000000000, avg_change_pct: -0.45, stock_count: 1, top_stocks: [{ ticker: "RELIANCE.NS", name: "Reliance", change_pct: -0.45 }] },
-          { sector: "Automobile", total_market_cap: 1800000000000, avg_change_pct: 2.30, stock_count: 1, top_stocks: [{ ticker: "TATAMOTORS.NS", name: "Tata Motors", change_pct: 2.30 }] },
-        ]);
+        setHeatmap([]);
       } finally {
         setLoading(false);
       }
@@ -42,16 +36,24 @@ export default function SectorHeatmap() {
     return <div className="h-32 bg-surface animate-pulse rounded-card" />;
   }
 
+  if (heatmap.length === 0) {
+    return (
+      <div className="bg-surface border border-border rounded-card p-6 text-center text-sm text-mutedText">
+        Sector data is unavailable right now.
+      </div>
+    );
+  }
+
   return (
     <div className="bg-surface border border-border rounded-card p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Grid className="w-5 h-5 text-secondary" />
           <h2 className="font-heading font-bold text-lg text-neutralText">
-            NSE Sector Performance Heatmap
+            Sectors today
           </h2>
         </div>
-        <span className="text-xs text-mutedText">Sector Market Cap Weighting</span>
+        <span className="text-xs text-mutedText">Larger companies count for more. Click a sector to study it.</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -67,9 +69,9 @@ export default function SectorHeatmap() {
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-heading font-bold text-sm text-neutralText">
+                <Link href={`/market/group?kind=sector&name=${encodeURIComponent(sec.sector)}`} className="font-heading font-bold text-sm text-neutralText hover:text-positive">
                   {sec.sector}
-                </span>
+                </Link>
                 <span
                   className={`text-xs font-bold px-2 py-0.5 rounded flex items-center gap-1 ${
                     isUp ? "bg-positive/20 text-positive" : "bg-negative/20 text-negative"
@@ -81,7 +83,7 @@ export default function SectorHeatmap() {
               </div>
 
               <div className="text-[11px] text-mutedText mb-3">
-                Market Cap: ₹{(sec.total_market_cap / 100000000000).toFixed(1)} Lakh Cr
+                {sec.stock_count} companies, worth ₹{(sec.total_market_cap / 1_000_000_000_000).toFixed(1)} lakh crore
               </div>
 
               <div className="space-y-1 pt-2 border-t border-border/50">

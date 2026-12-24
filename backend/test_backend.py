@@ -21,7 +21,7 @@ endpoints = [
     ("GET", "/api/screener/presets"),
     ("GET", "/api/screener/sector-heatmap"),
     ("GET", "/api/watchlist"),
-    ("GET", "/api/alerts"),
+    ("GET", "/api/watchlist/alerts"),
     ("GET", "/api/leaderboard"),
     ("GET", "/api/keepalive"),
     ("GET", "/health"),

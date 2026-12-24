@@ -1,94 +1,58 @@
-import logging
+from datetime import date
+from typing import List
+
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-from typing import List, Dict, Any, Optional
-import httpx
+from pydantic import BaseModel, Field
 
-from services.behavior_engine import analyze_trade_psychology
-from services.gemini_client import gemini_rotator
-
-logger = logging.getLogger(__name__)
+from services.behavior_engine import analyze_trades
+from services.gemini_json import AIUnavailable, ask_json
+from services.trade_files import read_trades
 
 router = APIRouter(prefix="/api/behavior", tags=["behavior"])
 
-class AnalyzeBehaviorRequest(BaseModel):
-    trades: Optional[List[Dict[str, Any]]] = None
+
+class TradeFile(BaseModel):
+    text: str = Field(max_length=8_000_000)
+
+
+class Trade(BaseModel):
+    ticker: str = Field(max_length=60)
+    buy_date: date
+    sell_date: date
+    buy_price: float = Field(gt=0)
+    sell_price: float = Field(gt=0)
+    qty: float = Field(gt=0)
+
+
+class Trades(BaseModel):
+    trades: List[Trade] = Field(max_length=50_000)
+
 
 @router.post("/upload")
-def upload_trade_csv(req: AnalyzeBehaviorRequest):
-    trade_list = req.trades if req.trades else []
-    return {"status": "uploaded", "trade_count": len(trade_list), "trades": trade_list}
+def upload_trade_csv(file: TradeFile):
+    """Completed trades found in a broker's file, with notes on anything left out."""
+    try:
+        return read_trades(file.text)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
 
 @router.post("/analyze")
-def analyze_behavior(req: AnalyzeBehaviorRequest):
-    trade_list = req.trades or []
-    if not trade_list:
-        return {
-            "metrics": {
-                "disposition_score": 0.0,
-                "loss_aversion_ratio": 0.0,
-                "revenge_score": 0.0,
-                "overtrading_score": 0.0,
-                "position_sizing_cv": 0.0,
-                "win_rate_pct": 0.0,
-                "expectancy_pct": 0.0,
-                "flags": ["No trade history provided. Please upload or log your trades to view psychological analysis."]
-            },
-            "flags": ["No trade history provided. Upload trades to run behavioral diagnostics."],
-            "narrative": "No user trade data provided for analysis.",
-            "ai_generated": False
-        }
-
-    analysis = analyze_trade_psychology(trade_list)
-
-    # Narrative generation via Gemini AI or template fallback
-    narrative = None
-    active_key = gemini_rotator.get_active_key(task_type="light")
-    
-    if active_key:
-        try:
-            prompt = f"""
-            Act as a Lead Quantitative Trading Psychologist. Based on these 8 behavioral metrics:
-            - Disposition Effect Score: {analysis['disposition_score']}
-            - Loss Aversion Ratio: {analysis['loss_aversion_ratio']}
-            - Revenge Trading Score: {analysis['revenge_score']}%
-            - Overtrading Score: {analysis['overtrading_score']}
-            - Position Sizing CV: {analysis['position_sizing_cv']}
-            - Win Rate: {analysis['win_rate_pct']}%
-            - Expectancy: {analysis['expectancy_pct']}%
-            - Flags: {analysis['flags']}
-
-            Write 2 concise, actionable paragraphs of psychological coaching advice to help this trader eliminate cognitive biases and improve capital protection. Return raw text only.
-            """
-            
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={active_key}"
-            payload = {"contents": [{"parts": [{"text": prompt}]}]}
-            
-            with httpx.Client(timeout=5.0) as client:
-                res = client.post(url, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        narrative = candidates[0]["content"]["parts"][0]["text"]
-                        gemini_rotator.report_success(active_key)
-                else:
-                    gemini_rotator.report_error(active_key, status_code=res.status_code)
-        except Exception as e:
-            logger.warning(f"Gemini psychology advice failed ({e}). Using template fallback.")
-
-    if not narrative:
-        disp = analysis["disposition_score"]
-        la = analysis["loss_aversion_ratio"]
-        narrative = (
-            f"Your trade analysis indicates a Disposition Effect score of {disp}x and Loss Aversion Ratio of {la}x. "
-            f"Establishing fixed stop-loss orders prior to trade execution will enforce strict risk management discipline."
-        )
-
-    return {
-        "metrics": analysis,
-        "flags": analysis["flags"],
-        "narrative": narrative,
-        "ai_generated": bool(active_key and narrative)
-    }
-
+def analyze_behavior(request: Trades):
+    try:
+        metrics = analyze_trades([{**t.model_dump(), "buy_date": str(t.buy_date), "sell_date": str(t.sell_date)} for t in request.trades])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    try:
+        answer = ask_json(
+            "These measures describe a retail investor's past trades. null means it could not be measured.\n"
+            f"{ {k: v for k, v in metrics.items()} }\n"
+            "disposition_score: average days losers were held divided by winners. loss_aversion_ratio: average loss divided by average gain. "
+            "revenge_score: percent of trades opened larger within 2 days of a loss. position_sizing_cv: spread of trade sizes.\n"
+            "In plain English for a beginner, explain what stands out and 2 or 3 habits to work on. Use only these numbers, "
+            "do not name stocks, do not promise profits, and mention it if there are few trades.\n"
+            'Return JSON: {"advice": "two short paragraphs"}')
+        advice = str(answer.get("advice") or "").strip()
+    except AIUnavailable:
+        advice = ""
+    return {"metrics": metrics, "flags": metrics["flags"], "narrative": advice or " ".join(metrics["flags"]), "ai_generated": bool(advice)}

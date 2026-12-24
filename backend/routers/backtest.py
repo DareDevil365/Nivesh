@@ -1,6 +1,7 @@
 import re
 import json
 import logging
+from datetime import date, timedelta
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Dict, Any, Optional
@@ -107,7 +108,9 @@ def parse_natural_language_strategy(req: ParseStrategyRequest):
     # Extract Ticker
     for symbol_key, meta in NSE_MASTER_LIST.items():
         clean_sym = symbol_key.replace(".NS", "").lower()
-        if clean_sym in text_lower or meta["name"].lower() in text_lower:
+        clean_name = re.sub(r"\s+(ltd|limited)\.?$", "", meta["name"].lower())
+        # Whole words only, so "below" does not match BEL
+        if any(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text_lower) for term in (clean_sym, clean_name)):
             ticker = symbol_key
             break
 
@@ -116,15 +119,12 @@ def parse_natural_language_strategy(req: ParseStrategyRequest):
         ticker = f"{ticker_match.group(1).upper()}.NS"
 
     # Scenario Detection
-    start_date = "2020-02-01"
-    end_date = "2020-08-31"
-    scenario_label = "Custom Backtest"
+    today = date.today()
+    start_date = (today - timedelta(days=3 * 365)).isoformat()
+    end_date = today.isoformat()
+    scenario_label = "Last 3 Years"
 
-    if "harshad" in text_lower or "1992" in text_lower or "scam" in text_lower:
-        start_date = "1992-03-01"
-        end_date = "1992-06-30"
-        scenario_label = "Harshad Mehta Scam (SENSEX Index Approx)"
-    elif "ketan" in text_lower or "2000" in text_lower or "dotcom" in text_lower:
+    if "ketan" in text_lower or "2000" in text_lower or "dotcom" in text_lower:
         start_date = "2000-02-01"
         end_date = "2001-09-30"
         scenario_label = "Ketan Parekh Dot-Com Crash"
@@ -163,7 +163,23 @@ def parse_natural_language_strategy(req: ParseStrategyRequest):
         exit_indicator = "SMA_CROSS"
         exit_condition = "crosses_below"
         exit_params = {"fast_period": 20, "slow_period": 50}
+    elif "ema" in text_lower and "cross" in text_lower:
+        entry_indicator = "EMA_CROSS"
+        entry_condition = "crosses_above"
+        entry_params = {"fast_period": 12, "slow_period": 26}
+        exit_indicator = "EMA_CROSS"
+        exit_condition = "crosses_below"
+        exit_params = {"fast_period": 12, "slow_period": 26}
+    elif "bollinger" in text_lower:
+        entry_indicator = "BOLLINGER"
+        entry_condition = "touches_lower"
+        entry_params = {"period": 20}
+        exit_indicator = "BOLLINGER"
+        exit_condition = "touches_upper"
+        exit_params = {"period": 20}
     elif "macd" in text_lower:
+        entry_params = {}
+        exit_params = {}
         entry_indicator = "MACD"
         entry_condition = "crosses_above"
         exit_indicator = "MACD"

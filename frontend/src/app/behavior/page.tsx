@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { api } from "@/lib/api";
+import { errorText } from "@/lib/research";
 import {
   ShieldCheck,
   Upload,
@@ -16,15 +17,14 @@ import {
 } from "lucide-react";
 
 interface BehaviorMetrics {
-  disposition_score: number;
-  loss_aversion_ratio: number;
+  disposition_score: number | null;
+  loss_aversion_ratio: number | null;
   revenge_score: number;
-  overtrading_score: number;
   position_sizing_cv: number;
   win_rate_pct: number;
   expectancy_pct: number;
-  avg_win_pct: number;
-  avg_loss_pct: number;
+  avg_win_pct: number | null;
+  avg_loss_pct: number | null;
   total_trades: number;
   flags: string[];
 }
@@ -36,7 +36,27 @@ interface BehaviorReport {
   ai_generated?: boolean;
 }
 
-const SAMPLE_DEMO_TRADES = [
+interface Trade {
+  ticker: string;
+  buy_date: string;
+  buy_price: number;
+  sell_date: string;
+  sell_price: number;
+  qty: number;
+}
+
+/** A measure with a verdict, or a plain dash when these trades cannot answer it. */
+function Verdict({ value, limit }: { value: number | null; limit: number }) {
+  if (value === null) return <span className="text-[10px] px-2 py-0.5 rounded font-semibold bg-bg text-mutedText">Not enough data</span>;
+  const flagged = value > limit;
+  return (
+    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${flagged ? "bg-negative/20 text-negative" : "bg-positive/20 text-positive"}`}>
+      {flagged ? "Watch this" : "Fine"}
+    </span>
+  );
+}
+
+const SAMPLE_DEMO_TRADES: Trade[] = [
   { ticker: "RELIANCE.NS", buy_date: "2024-01-10", buy_price: 2450.0, sell_date: "2024-02-15", sell_price: 2610.0, qty: 20 },
   { ticker: "TCS.NS", buy_date: "2024-02-01", buy_price: 3800.0, sell_date: "2024-02-28", sell_price: 3650.0, qty: 10 },
   { ticker: "INFY.NS", buy_date: "2024-03-05", buy_price: 1550.0, sell_date: "2024-03-20", sell_price: 1480.0, qty: 30 },
@@ -51,106 +71,66 @@ export default function BehaviorPage() {
   const [report, setReport] = useState<BehaviorReport | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [selectedBroker, setSelectedBroker] = useState("auto");
-  const [parsedTrades, setParsedTrades] = useState<any[]>([]);
+  const [parsedTrades, setParsedTrades] = useState<Trade[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [isSample, setIsSample] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string>("");
   const [isDragOver, setIsDragOver] = useState(false);
 
-  // Smart Broker CSV Parser
-  const parseCSVText = (text: string) => {
-    const lines = text
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    if (lines.length < 2) return [];
-
-    const header = lines[0].toLowerCase();
-    const trades: any[] = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const row = lines[i].split(",").map((c) => c.replace(/["']/g, "").trim());
-      if (row.length < 4) continue;
-
-      let ticker = "RELIANCE.NS";
-      let buy_date = "2026-01-01";
-      let buy_price = 100.0;
-      let sell_date = "2026-01-10";
-      let sell_price = 110.0;
-      let qty = 10;
-
-      // Zerodha Console format: symbol, isin, trade_date, exchange, segment, series, trade_type, quantity, price
-      if (header.includes("symbol") && header.includes("trade_type")) {
-        ticker = row[0] ? `${row[0].toUpperCase()}.NS` : "RELIANCE.NS";
-        qty = parseFloat(row[7]) || 10;
-        buy_price = parseFloat(row[8]) || 100.0;
-        sell_price = buy_price * 1.05;
-        buy_date = row[2] || "2026-01-01";
-        sell_date = row[2] || "2026-01-10";
-      }
-      // Groww format: Stock Name, ISIN, Buy Date, Buy Price, Sell Date, Sell Price, Quantity
-      else if (header.includes("stock name") || header.includes("buy price")) {
-        ticker = row[0] ? `${row[0].toUpperCase().slice(0, 10)}.NS` : "RELIANCE.NS";
-        buy_date = row[2] || "2026-01-01";
-        buy_price = parseFloat(row[3]) || 100.0;
-        sell_date = row[4] || "2026-01-10";
-        sell_price = parseFloat(row[5]) || 110.0;
-        qty = parseFloat(row[6]) || 10;
-      }
-      // Generic format: ticker, buy_date, buy_price, sell_date, sell_price, qty
-      else {
-        ticker = row[0] ? (row[0].endsWith(".NS") ? row[0] : `${row[0].toUpperCase()}.NS`) : "RELIANCE.NS";
-        buy_date = row[1] || "2026-01-01";
-        buy_price = parseFloat(row[2]) || 100.0;
-        sell_date = row[3] || "2026-01-10";
-        sell_price = parseFloat(row[4]) || 110.0;
-        qty = parseFloat(row[5]) || 10;
-      }
-
-      trades.push({ ticker, buy_date, buy_price, sell_date, sell_price, qty });
-    }
-
-    return trades;
-  };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    processFile(file);
+    e.target.value = ""; // lets the same file be chosen again
+    if (file) processFile(file);
   };
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     setUploadedFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const text = evt.target?.result as string;
-      if (!text) return;
-
-      const trades = parseCSVText(text);
-      setParsedTrades(trades);
-      if (trades.length > 0) {
-        runAnalysis(trades);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const runAnalysis = async (customTrades?: any[]) => {
-    setAnalyzing(true);
+    setReport(null);
+    setParsedTrades([]);
+    setNotes([]);
     setErrorMsg(null);
+    if (!/\.(csv|txt)$/i.test(file.name)) {
+      setErrorMsg("Please choose a CSV file. If your broker gave you an Excel file, open it and save it as CSV first.");
+      return;
+    }
+    setAnalyzing(true);
     try {
-      const tradesToSend = customTrades && customTrades.length > 0 ? customTrades : null;
-      const data = await api.post<BehaviorReport>("/api/behavior/analyze", {
-        trades: tradesToSend,
-      });
-      setReport(data);
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Behavior analysis failed. Please check your connection and retry.");
+      const parsed = await api.post<{ trades: Trade[]; notes: string[] }>("/api/behavior/upload", { text: await file.text() });
+      setParsedTrades(parsed.trades);
+      setNotes(parsed.notes);
+      if (parsed.trades.length < 2) {
+        setErrorMsg("At least 2 completed trades (bought and sold) are needed, so there is nothing to analyse yet.");
+        return;
+      }
+      await runAnalysis(parsed.trades, false);
+    } catch (err) {
+      setErrorMsg(errorText(err, "This file could not be read. Check that the backend is running and try again."));
     } finally {
       setAnalyzing(false);
     }
+  };
+
+  const runAnalysis = async (trades: Trade[], sample: boolean) => {
+    setAnalyzing(true);
+    setErrorMsg(null);
+    setReport(null);
+    try {
+      setReport(await api.post<BehaviorReport>("/api/behavior/analyze", { trades }));
+      setIsSample(sample);
+    } catch (err) {
+      setErrorMsg(errorText(err, "The analysis failed. Check that the backend is running and try again."));
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const runSample = () => {
+    setUploadedFileName("");
+    setParsedTrades([]);
+    setNotes([]);
+    runAnalysis(SAMPLE_DEMO_TRADES, true);
   };
 
   return (
@@ -171,7 +151,7 @@ export default function BehaviorPage() {
         </div>
 
         <button
-          onClick={() => runAnalysis(SAMPLE_DEMO_TRADES)}
+          onClick={runSample}
           disabled={analyzing}
           className="px-5 py-2.5 rounded-lg bg-purple-600 text-neutralText font-semibold text-xs hover:bg-purple-700 transition-colors flex items-center gap-2 flex-shrink-0 disabled:opacity-50"
         >
@@ -190,7 +170,7 @@ export default function BehaviorPage() {
 
           <div className="flex items-center gap-2 text-xs text-mutedText">
             <span className="px-2.5 py-1 rounded border border-border bg-bg text-mutedText">
-              Auto-Detect Format (Zerodha · Groww · Upstox · Generic)
+              Columns are found automatically
             </span>
           </div>
         </div>
@@ -218,7 +198,7 @@ export default function BehaviorPage() {
             type="file"
             ref={fileInputRef}
             onChange={handleFileUpload}
-            accept=".csv"
+            accept=".csv,.txt"
             className="hidden"
           />
           <Upload className="w-8 h-8 text-purple-400 mx-auto mb-2 opacity-80" />
@@ -230,7 +210,7 @@ export default function BehaviorPage() {
             )}
           </p>
           <p className="text-xs text-mutedText mt-1">
-            Supports Zerodha Console, Groww, Upstox, and custom CSV exports.
+            Use a tradebook or order history with stock, date, buy or sell, quantity and price. Your trades are not saved.
           </p>
         </div>
 
@@ -238,7 +218,7 @@ export default function BehaviorPage() {
         {parsedTrades.length > 0 && (
           <div className="space-y-2 pt-2">
             <span className="text-xs font-semibold text-neutralText block">
-              Parsed {parsedTrades.length} Trade Records:
+              {parsedTrades.length} completed trade{parsedTrades.length === 1 ? "" : "s"} found{parsedTrades.length > 5 ? " (first 5 shown)" : ""}:
             </span>
             <div className="max-h-36 overflow-y-auto border border-border rounded-lg bg-bg p-2 divide-y divide-border/40 text-xs font-mono text-mutedText">
               {parsedTrades.slice(0, 5).map((t, idx) => (
@@ -253,6 +233,11 @@ export default function BehaviorPage() {
             </div>
           </div>
         )}
+        {notes.length > 0 && (
+          <ul className="list-disc pl-4 space-y-1 text-xs text-amber-300">
+            {notes.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+        )}
       </div>
 
         {/* Error state */}
@@ -266,12 +251,17 @@ export default function BehaviorPage() {
         {/* Analysis Results Dashboard */}
       {report && (
         <div className="space-y-6">
+          {isSample && (
+            <p className="p-3 rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm text-amber-300">
+              This report uses made-up sample trades, not yours.
+            </p>
+          )}
           {/* AI Psychology Advice Panel */}
           <div className="border border-purple-500/30 bg-purple-950/20 rounded-card p-6 space-y-3 relative overflow-hidden">
             <div className="flex items-center justify-between">
               <h3 className="font-heading font-bold text-base text-purple-300 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
-                AI Quantitative Psychology Coaching Advice
+                {report.ai_generated ? "What stands out (written by AI)" : "What stands out"}
               </h3>
               {report.ai_generated && (
                 <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-medium">
@@ -279,7 +269,7 @@ export default function BehaviorPage() {
                 </span>
               )}
             </div>
-            <p className="text-sm text-neutralText/90 leading-relaxed font-sans">
+            <p className="text-sm text-neutralText/90 leading-relaxed font-sans whitespace-pre-line">
               {report.narrative}
             </p>
           </div>
@@ -290,21 +280,13 @@ export default function BehaviorPage() {
             <div className="border border-border bg-surface p-4 rounded-card space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-mutedText font-medium">Disposition Effect</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
-                    report.metrics.disposition_score > 1.5
-                      ? "bg-negative/20 text-negative"
-                      : "bg-positive/20 text-positive"
-                  }`}
-                >
-                  {report.metrics.disposition_score > 1.5 ? "Flagged" : "Disciplined"}
-                </span>
+                <Verdict value={report.metrics.disposition_score} limit={1.5} />
               </div>
               <div className="font-heading font-bold text-2xl text-neutralText">
-                {report.metrics.disposition_score}x
+                {report.metrics.disposition_score === null ? "—" : `${report.metrics.disposition_score}x`}
               </div>
               <p className="text-[11px] text-mutedText">
-                Holding losers vs winners time ratio. Lower is better.
+                How long you hold losing trades compared with winning ones. Lower is better.
               </p>
             </div>
 
@@ -312,18 +294,10 @@ export default function BehaviorPage() {
             <div className="border border-border bg-surface p-4 rounded-card space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-mutedText font-medium">Loss Aversion Ratio</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
-                    report.metrics.loss_aversion_ratio > 1.5
-                      ? "bg-negative/20 text-negative"
-                      : "bg-positive/20 text-positive"
-                  }`}
-                >
-                  {report.metrics.loss_aversion_ratio > 1.5 ? "Flagged" : "Disciplined"}
-                </span>
+                <Verdict value={report.metrics.loss_aversion_ratio} limit={1.5} />
               </div>
               <div className="font-heading font-bold text-2xl text-neutralText">
-                {report.metrics.loss_aversion_ratio}x
+                {report.metrics.loss_aversion_ratio === null ? "—" : `${report.metrics.loss_aversion_ratio}x`}
               </div>
               <p className="text-[11px] text-mutedText">
                 Avg Loss % divided by Avg Win %. Target &lt; 1.0x.
@@ -347,15 +321,7 @@ export default function BehaviorPage() {
             <div className="border border-border bg-surface p-4 rounded-card space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-mutedText font-medium">Position Sizing CV</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
-                    report.metrics.position_sizing_cv > 0.4
-                      ? "bg-negative/20 text-negative"
-                      : "bg-positive/20 text-positive"
-                  }`}
-                >
-                  {report.metrics.position_sizing_cv > 0.4 ? "Flagged" : "Disciplined"}
-                </span>
+                <Verdict value={report.metrics.position_sizing_cv} limit={0.4} />
               </div>
               <div className="font-heading font-bold text-2xl text-neutralText">
                 {report.metrics.position_sizing_cv}
@@ -385,14 +351,14 @@ export default function BehaviorPage() {
                 {report.metrics.expectancy_pct >= 0 ? "+" : ""}
                 {report.metrics.expectancy_pct}%
               </div>
-              <p className="text-[11px] text-mutedText">Expected mathematical return per trade.</p>
+              <p className="text-[11px] text-mutedText">Average return per trade, before costs.</p>
             </div>
 
             {/* Avg Win % */}
             <div className="border border-border bg-surface p-4 rounded-card space-y-2">
               <span className="text-xs text-mutedText font-medium block">Average Gain</span>
               <div className="font-heading font-bold text-2xl text-positive">
-                +{report.metrics.avg_win_pct}%
+                {report.metrics.avg_win_pct === null ? "—" : `+${report.metrics.avg_win_pct}%`}
               </div>
               <p className="text-[11px] text-mutedText">Average return on winning trades.</p>
             </div>
@@ -401,9 +367,9 @@ export default function BehaviorPage() {
             <div className="border border-border bg-surface p-4 rounded-card space-y-2">
               <span className="text-xs text-mutedText font-medium block">Average Loss</span>
               <div className="font-heading font-bold text-2xl text-negative">
-                -{report.metrics.avg_loss_pct}%
+                {report.metrics.avg_loss_pct === null ? "—" : `-${report.metrics.avg_loss_pct}%`}
               </div>
-              <p className="text-[11px] text-mutedText">Average drawdown on losing trades.</p>
+              <p className="text-[11px] text-mutedText">Average return on losing trades.</p>
             </div>
           </div>
 

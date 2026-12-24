@@ -2,6 +2,8 @@ from typing import List, Dict, Any
 
 # Ticker Aliases for Corporate Rebranding / Symbol Changes
 TICKER_ALIASES: Dict[str, str] = {
+    "LTIM.NS": "LTM.NS",
+    "TATAMOTORS.NS": "TMPV.NS",  # the listing that continued after the 2025 demerger
     "ZOMATO.NS": "ETERNAL.NS",
     "ZOMATO": "ETERNAL.NS",
     "ETERNAL": "ETERNAL.NS",
@@ -46,7 +48,7 @@ NSE_MASTER_LIST: Dict[str, Dict[str, str]] = {
     "ICICIBANK.NS": {"name": "ICICI Bank Ltd", "sector": "Financial Services", "industry": "Private Bank"},
     "BHARTIARTL.NS": {"name": "Bharti Airtel Ltd", "sector": "Telecommunication", "industry": "Telecom Services"},
     "SBIN.NS": {"name": "State Bank of India", "sector": "Financial Services", "industry": "Public Bank"},
-    "LTIM.NS": {"name": "LTIMindtree Ltd", "sector": "Technology", "industry": "IT Services"},
+    "LTM.NS": {"name": "LTM Ltd (LTIMindtree)", "sector": "Technology", "industry": "IT Services"},
     "ITC.NS": {"name": "ITC Ltd", "sector": "FMCG", "industry": "Tobacco & Diversified FMCG"},
     "HINDUNILVR.NS": {"name": "Hindustan Unilever Ltd", "sector": "FMCG", "industry": "Household Products"},
     "LT.NS": {"name": "Larsen & Toubro Ltd", "sector": "Capital Goods", "industry": "Engineering & Construction"},
@@ -54,7 +56,8 @@ NSE_MASTER_LIST: Dict[str, Dict[str, str]] = {
     "KOTAKBANK.NS": {"name": "Kotak Mahindra Bank Ltd", "sector": "Financial Services", "industry": "Private Bank"},
     "HCLTECH.NS": {"name": "HCL Technologies Ltd", "sector": "Technology", "industry": "IT Services"},
     "WIPRO.NS": {"name": "Wipro Ltd", "sector": "Technology", "industry": "IT Services"},
-    "TATAMOTORS.NS": {"name": "Tata Motors Ltd", "sector": "Automobile", "industry": "Auto Manufacturers"},
+    "TMPV.NS": {"name": "Tata Motors Passenger Vehicles Ltd", "sector": "Automobile", "industry": "Auto Manufacturers"},
+    "TMCV.NS": {"name": "Tata Motors Ltd (Commercial Vehicles)", "sector": "Automobile", "industry": "Commercial Vehicles"},
     "MARUTI.NS": {"name": "Maruti Suzuki India Ltd", "sector": "Automobile", "industry": "Auto Manufacturers"},
     "M&M.NS": {"name": "Mahindra & Mahindra Ltd", "sector": "Automobile", "industry": "Auto Manufacturers"},
     "SUNPHARMA.NS": {"name": "Sun Pharmaceutical Industries Ltd", "sector": "Healthcare", "industry": "Pharmaceuticals"},
@@ -91,7 +94,7 @@ NSE_MASTER_LIST: Dict[str, Dict[str, str]] = {
     "VBL.NS": {"name": "Varun Beverages Ltd", "sector": "FMCG", "industry": "Beverages"},
     "DLF.NS": {"name": "DLF Ltd", "sector": "Realty", "industry": "Real Estate Developers"},
     "ETERNAL.NS": {"name": "Eternal Limited (formerly Zomato)", "sector": "Consumer Services", "industry": "E-Commerce & Food Delivery"},
-    "ZOMATO.NS": {"name": "Eternal Limited (Zomato)", "sector": "Consumer Services", "industry": "E-Commerce & Food Delivery"},
+    "ETERNAL.NS": {"name": "Eternal Limited (Zomato)", "sector": "Consumer Services", "industry": "E-Commerce & Food Delivery"},
     "JIOFIN.NS": {"name": "Jio Financial Services Ltd", "sector": "Financial Services", "industry": "NBFC"},
     "PAYTM.NS": {"name": "One 97 Communications Ltd (Paytm)", "sector": "Financial Services", "industry": "Fintech"},
     "POLICYBZR.NS": {"name": "PB Fintech Ltd (Policybazaar)", "sector": "Financial Services", "industry": "Fintech"},
@@ -102,86 +105,3 @@ NSE_MASTER_LIST: Dict[str, Dict[str, str]] = {
     "RVNL.NS": {"name": "Rail Vikas Nigam Ltd", "sector": "Capital Goods", "industry": "Railway Infrastructure"},
     "MAZDOCK.NS": {"name": "Mazagon Dock Shipbuilders Ltd", "sector": "Capital Goods", "industry": "Shipbuilding & Defence"}
 }
-
-def search_stock_master(query: str, limit: int = 10) -> List[Dict[str, str]]:
-    """Fast in-memory search + real-time yfinance search for any NSE/BSE listed stock."""
-    query = query.strip()
-    if not query:
-        return []
-
-    query_upper = query.upper()
-    query_bare = query_upper.replace(".NS", "").replace(".BO", "")
-    results = []
-
-    # Alias check
-    if query_upper in TICKER_ALIASES or query_bare in TICKER_ALIASES or f"{query_bare}.NS" in TICKER_ALIASES:
-        resolved = resolve_symbol_alias(query_upper)
-        info = NSE_MASTER_LIST.get(resolved, {"name": "Eternal Limited (Zomato)", "sector": "Consumer Services", "industry": "E-Commerce & Food Delivery"})
-        results.append({
-            "ticker": resolved,
-            "name": info["name"],
-            "sector": info["sector"],
-            "industry": info["industry"],
-            "score": 100
-        })
-
-    # 1. Exact Ticker Prefix Match from Master List
-    for ticker, info in NSE_MASTER_LIST.items():
-        ticker_bare = ticker.replace(".NS", "")
-        if ticker_bare.startswith(query_bare) and not any(r["ticker"] == ticker for r in results):
-            results.append({
-                "ticker": ticker,
-                "name": info["name"],
-                "sector": info["sector"],
-                "industry": info["industry"],
-                "score": 90
-            })
-
-    # 2. Company Name Word Match from Master List
-    if len(results) < limit:
-        for ticker, info in NSE_MASTER_LIST.items():
-            if any(r["ticker"] == ticker for r in results):
-                continue
-            name_upper = info["name"].upper()
-            if query_bare in name_upper:
-                results.append({
-                    "ticker": ticker,
-                    "name": info["name"],
-                    "sector": info["sector"],
-                    "industry": info["industry"],
-                    "score": 80
-                })
-
-    # 3. Dynamic Real-Time yfinance Search for ANY Indian Listed Company (e.g., Force Motors -> FORCEMOT.NS)
-    if len(results) < limit:
-        try:
-            import yfinance as yf
-            search_results = yf.Search(query)
-            for q in search_results.quotes:
-                sym = q.get("symbol", "").upper()
-                if sym.endswith(".NS") or sym.endswith(".BO"):
-                    if not any(r["ticker"] == sym for r in results):
-                        comp_name = q.get("longname") or q.get("shortname") or sym.replace(".NS", "")
-                        results.append({
-                            "ticker": sym,
-                            "name": comp_name,
-                            "sector": q.get("sector", "NSE Equity"),
-                            "industry": q.get("industry", "Real-time Fetch"),
-                            "score": 75
-                        })
-        except Exception:
-            pass
-
-    # 4. Fallback Candidate Ticker
-    if not results:
-        results.append({
-            "ticker": f"{query_bare}.NS",
-            "name": f"{query_bare} (NSE Equity)",
-            "sector": "NSE Equity",
-            "industry": "Real-time Fetch",
-            "score": 50
-        })
-
-    return results[:limit]
-
-

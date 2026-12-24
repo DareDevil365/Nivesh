@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException
 from typing import Optional
-from services.screener_engine import filter_stocks, PRESET_SCREENS, get_sector_heatmap
+from services.screener_engine import PRESET_SCREENS, filter_stocks, get_sector_heatmap
 
 router = APIRouter(prefix="/api/screener", tags=["screener"])
 
@@ -17,8 +17,6 @@ def run_screener(
     min_div_yield: Optional[float] = None,
     min_revenue_growth: Optional[float] = None,
     min_eps_growth: Optional[float] = None,
-    min_promoter: Optional[float] = None,
-    max_pledged: Optional[float] = None,
     min_market_cap: Optional[float] = None,
     sector: Optional[str] = None,
     sort_by: Optional[str] = "market_cap",
@@ -40,8 +38,6 @@ def run_screener(
     if min_div_yield is not None: filters["min_div_yield"] = min_div_yield
     if min_revenue_growth is not None: filters["min_revenue_growth"] = min_revenue_growth
     if min_eps_growth is not None: filters["min_eps_growth"] = min_eps_growth
-    if min_promoter is not None: filters["min_promoter"] = min_promoter
-    if max_pledged is not None: filters["max_pledged"] = max_pledged
     if min_market_cap is not None: filters["min_market_cap"] = min_market_cap
     if sector is not None: filters["sector"] = sector
 
@@ -49,7 +45,10 @@ def run_screener(
     filters["sort_by"] = sort_by or "market_cap"
     filters["order"] = order or "desc"
 
-    results = filter_stocks(filters)
+    try:
+        results = filter_stocks(filters)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))
     return {
         "count": len(results),
         "preset_applied": preset,
@@ -63,5 +62,7 @@ def get_preset_screens():
 
 @router.get("/sector-heatmap")
 def get_heatmap():
-    heatmap = get_sector_heatmap()
-    return {"heatmap": heatmap}
+    try:
+        return {"heatmap": get_sector_heatmap()}
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))

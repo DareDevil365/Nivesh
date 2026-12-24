@@ -1,186 +1,208 @@
-import math
+"""
+Deterministic strategy backtester on daily closes.
+
+Signals are evaluated on each day's close and filled at that same close. Costs,
+taxes and slippage are not included.
+"""
 import logging
-from typing import Dict, Any, List, Optional
+import math
+from typing import Any, Dict, List, Optional, Tuple
+
 import pandas as pd
-import numpy as np
-from services.data_fetcher import get_chart_data
-from services.indicators import compute_indicators_df
+
+from services.data_fetcher import get_price_history
 
 logger = logging.getLogger(__name__)
 
-def run_indicator_backtest(
+# Extra history loaded before the start date so indicators are settled on day one
+WARMUP_DAYS = 400
+DEFAULT_YEARS = 5
+MIN_BARS = 10
+
+DEFAULT_PERIODS = {"SMA_CROSS": (20, 50), "EMA_CROSS": (12, 26), "MACD": (12, 26)}
+INDICATORS = ("RSI", "SMA_CROSS", "EMA_CROSS", "MACD", "BOLLINGER")
+CONDITIONS = ("crosses_above", "crosses_below", "touches_upper", "touches_lower")
+
+
+def _rsi(close: pd.Series, period: int) -> pd.Series:
+    """Wilder's RSI."""
+    delta = close.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    return 100 * gain / (gain + loss)
+
+
+def _ema(close: pd.Series, period: int) -> pd.Series:
+    return close.ewm(span=period, adjust=False, min_periods=period).mean()
+
+
+def _lines(close: pd.Series, rule: Dict[str, Any]) -> Tuple[pd.Series, pd.Series, pd.Series]:
+    """(moving line, upper reference, lower reference) for a rule. Only Bollinger's references differ."""
+    indicator = str(rule.get("indicator", "RSI")).upper()
+    params = rule.get("params") or {}
+
+    if indicator == "RSI":
+        value = rule.get("value")
+        level = pd.Series(float(30 if value is None else value), index=close.index)
+        return _rsi(close, int(params.get("period", 14))), level, level
+    if indicator == "BOLLINGER":
+        period, width = int(params.get("period", 20)), float(params.get("std_dev", 2.0))
+        mid, sd = close.rolling(period).mean(), close.rolling(period).std()
+        return close, mid + width * sd, mid - width * sd
+
+    default_fast, default_slow = DEFAULT_PERIODS[indicator]
+    fast = int(params.get("fast_period", default_fast))
+    slow = int(params.get("slow_period", default_slow))
+    if indicator == "SMA_CROSS":
+        fast_line, slow_line = close.rolling(fast).mean(), close.rolling(slow).mean()
+        return fast_line, slow_line, slow_line
+    if indicator == "EMA_CROSS":
+        slow_line = _ema(close, slow)
+        return _ema(close, fast), slow_line, slow_line
+    macd = _ema(close, fast) - _ema(close, slow)
+    period = int(params.get("signal_period", 9))
+    signal = macd.ewm(span=period, adjust=False, min_periods=period).mean()
+    return macd, signal, signal
+
+
+def compute_signal(close: pd.Series, rule: Dict[str, Any]) -> pd.Series:
+    """
+    True on the days a rule fires. A cross fires only on the day the line moves
+    from one side of its reference to the other, not on every day it stays there.
+    """
+    line, upper, lower = _lines(close, rule)
+    condition = rule.get("condition")
+    if condition == "crosses_above":
+        return (line > upper) & (line.shift(1) <= upper.shift(1))
+    if condition == "crosses_below":
+        return (line < lower) & (line.shift(1) >= lower.shift(1))
+    if condition == "touches_upper":
+        return line >= upper
+    return line <= lower
+
+
+def _validate(rule: Dict[str, Any], name: str) -> Optional[str]:
+    if str(rule.get("indicator", "RSI")).upper() not in INDICATORS:
+        return f"Unsupported {name} indicator: {rule.get('indicator')}."
+    if rule.get("condition") not in CONDITIONS:
+        return f"Unsupported {name} condition: {rule.get('condition')}."
+    return None
+
+
+def simulate(
+    df: pd.DataFrame,
+    entry: pd.Series,
+    exit_: pd.Series,
+    initial_capital: float,
+    stop_loss_pct: Optional[float],
+    take_profit_pct: Optional[float],
+) -> Dict[str, Any]:
+    """Runs one all-in, long-only position at a time over the given bars."""
+    cash, shares = initial_capital, 0
+    entry_price, entry_date = 0.0, ""
+    unaffordable = False
+    trades: List[Dict[str, Any]] = []
+    curve: List[Dict[str, Any]] = []
+    peak, max_drawdown = initial_capital, 0.0
+    first_close = float(df["close"].iloc[0])
+
+    for date, price, enter, leave in zip(df["time"], df["close"].astype(float), entry, exit_):
+        day = date.strftime("%Y-%m-%d")
+        if shares:
+            change = (price - entry_price) / entry_price * 100
+            stopped = bool(stop_loss_pct) and change <= -abs(stop_loss_pct)
+            target = bool(take_profit_pct) and change >= abs(take_profit_pct)
+            if leave or stopped or target:
+                pnl = shares * (price - entry_price)
+                cash += shares * price
+                trades.append({
+                    "entry_date": entry_date, "exit_date": day,
+                    "entry_price": round(entry_price, 2), "exit_price": round(price, 2),
+                    "shares": shares, "pnl": round(pnl, 2), "pnl_pct": round(change, 2), "win": pnl > 0,
+                })
+                shares = 0
+        elif enter:
+            shares = int(cash // price)
+            if shares:
+                cash -= shares * price
+                entry_price, entry_date = price, day
+            else:
+                unaffordable = True
+
+        value = cash + shares * price
+        peak = max(peak, value)
+        max_drawdown = max(max_drawdown, (peak - value) / peak * 100)
+        curve.append({
+            "time": day,
+            "portfolio_value": round(value, 2),
+            "benchmark_value": round(initial_capital * price / first_close, 2),
+        })
+
+    return {
+        "final": cash + shares * price, "trades": trades, "curve": curve, "max_drawdown": max_drawdown,
+        "unaffordable": unaffordable,
+        "open_position": {"entry_date": entry_date, "entry_price": round(entry_price, 2), "shares": shares} if shares else None,
+    }
+
+
+def run_backtest(
     ticker: str,
     entry_rule: Dict[str, Any],
     exit_rule: Dict[str, Any],
     initial_capital: float = 100000.0,
-    stop_loss_pct: float = 5.0,
+    stop_loss_pct: Optional[float] = 5.0,
     take_profit_pct: Optional[float] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    period: str = "5y"
 ) -> Dict[str, Any]:
-    """
-    Deterministic vectorized strategy simulation engine with compounding portfolio math,
-    correct CAGR, Sharpe ratio, and Max Drawdown calculations.
-    """
-    chart_res = get_chart_data(ticker, period=period, interval="1d")
-    bars = chart_res.get("bars", [])
-    
-    if not bars or len(bars) < 10:
-        return {"error": f"Insufficient price data available to backtest {ticker}."}
+    problem = _validate(entry_rule, "entry") or _validate(exit_rule, "exit")
+    if problem:
+        return {"error": problem}
+    if initial_capital <= 0:
+        return {"error": "Capital must be greater than zero."}
+
+    end = pd.Timestamp(end_date) if end_date else pd.Timestamp.now().normalize()
+    start = pd.Timestamp(start_date) if start_date else end - pd.DateOffset(years=DEFAULT_YEARS)
+    if start >= end:
+        return {"error": "The start date must be before the end date."}
+
+    bars = get_price_history(
+        ticker,
+        start=(start - pd.Timedelta(days=WARMUP_DAYS)).strftime("%Y-%m-%d"),
+        end=end.strftime("%Y-%m-%d"),
+    )
+    if not bars:
+        return {"error": f"No price history is available for {ticker} in this period. Most NSE history starts in 1996 or later."}
 
     df = pd.DataFrame(bars)
     df["time"] = pd.to_datetime(df["time"])
-    df.sort_values("time", inplace=True)
-    df.reset_index(drop=True, inplace=True)
+    entry = compute_signal(df["close"], entry_rule)
+    exit_ = compute_signal(df["close"], exit_rule)
+    window = df["time"] >= start
+    df, entry, exit_ = df[window], entry[window], exit_[window]
+    if len(df) < MIN_BARS:
+        return {"error": f"{ticker} has only {len(df)} trading days of prices in this period. At least {MIN_BARS} are needed."}
 
-    # Filter date range if specified
-    if start_date:
-        df = df[df["time"] >= pd.to_datetime(start_date)]
-    if end_date:
-        df = df[df["time"] <= pd.to_datetime(end_date)]
-        
-    df.reset_index(drop=True, inplace=True)
-    if len(df) < 10:
-        return {"error": "Date range contains insufficient trading bars for backtest."}
+    sim = simulate(df, entry, exit_, initial_capital, stop_loss_pct, take_profit_pct)
+    if sim["unaffordable"] and not sim["trades"] and not sim["open_position"]:
+        return {"error": f"₹{initial_capital:,.0f} is not enough to buy one share of {ticker}."}
 
-    # Compute technical indicators
-    df = compute_indicators_df(df)
-
-    # Parse indicators
-    entry_ind = entry_rule.get("indicator", "RSI").upper()
-    entry_cond = entry_rule.get("condition", "crosses_below")
-    entry_val = float(entry_rule.get("value", 30))
-
-    exit_ind = exit_rule.get("indicator", "RSI").upper()
-    exit_cond = exit_rule.get("condition", "crosses_above")
-    exit_val = float(exit_rule.get("value", 70))
-
-    cash = initial_capital
-    shares = 0
-    in_position = False
-    entry_price = 0.0
-    entry_date = ""
-
-    trade_log = []
-    equity_curve = []
-    peak_portfolio_val = initial_capital
-    max_drawdown_pct = 0.0
-
-    for i in range(len(df)):
-        row = df.iloc[i]
-        curr_price = float(row["close"])
-        curr_date = row["time"].strftime("%Y-%m-%d")
-
-        # Evaluate Signals
-        entry_signal = False
-        exit_signal = False
-
-        # Entry logic
-        if not in_position:
-            if entry_ind == "RSI" and "RSI_14" in row:
-                rsi_val = row["RSI_14"]
-                if not pd.isna(rsi_val):
-                    if entry_cond == "crosses_below" and rsi_val < entry_val:
-                        entry_signal = True
-                    elif entry_cond == "crosses_above" and rsi_val > entry_val:
-                        entry_signal = True
-            elif entry_ind == "SMA_CROSS" and "SMA_20" in row and "SMA_50" in row:
-                if row["SMA_20"] > row["SMA_50"]:
-                    entry_signal = True
-
-        # Exit logic
-        else:
-            if exit_ind == "RSI" and "RSI_14" in row:
-                rsi_val = row["RSI_14"]
-                if not pd.isna(rsi_val):
-                    if exit_cond == "crosses_above" and rsi_val > exit_val:
-                        exit_signal = True
-                    elif exit_cond == "crosses_below" and rsi_val < exit_val:
-                        exit_signal = True
-            
-            # Risk exits: Stop loss & Take profit
-            pnl_pct = ((curr_price - entry_price) / entry_price) * 100
-            if stop_loss_pct and pnl_pct <= -abs(stop_loss_pct):
-                exit_signal = True
-            if take_profit_pct and pnl_pct >= abs(take_profit_pct):
-                exit_signal = True
-
-        # Execute Entry
-        if entry_signal and not in_position:
-            in_position = True
-            entry_price = curr_price
-            entry_date = curr_date
-            shares = int(cash // curr_price)
-            cash -= shares * curr_price
-
-        # Execute Exit
-        elif exit_signal and in_position:
-            in_position = False
-            exit_price = curr_price
-            proceeds = shares * exit_price
-            cash += proceeds
-            pnl = proceeds - (shares * entry_price)
-            pnl_pct = ((exit_price - entry_price) / entry_price) * 100
-            
-            trade_log.append({
-                "entry_date": entry_date,
-                "exit_date": curr_date,
-                "entry_price": round(entry_price, 2),
-                "exit_price": round(exit_price, 2),
-                "shares": shares,
-                "pnl": round(pnl, 2),
-                "pnl_pct": round(pnl_pct, 2),
-                "win": pnl > 0
-            })
-            shares = 0
-
-        # Portfolio Tracking
-        current_portfolio_val = cash + (shares * curr_price)
-        equity_curve.append({
-            "time": curr_date,
-            "portfolio_value": round(current_portfolio_val, 2),
-            "benchmark_value": round(initial_capital * (curr_price / float(df.iloc[0]["close"])), 2)
-        })
-
-        if current_portfolio_val > peak_portfolio_val:
-            peak_portfolio_val = current_portfolio_val
-        dd = (peak_portfolio_val - current_portfolio_val) / peak_portfolio_val * 100.0
-        if dd > max_drawdown_pct:
-            max_drawdown_pct = dd
-
-    # Final stats computation
-    final_val = current_portfolio_val
-    total_return_pct = round(((final_val - initial_capital) / initial_capital) * 100.0, 2)
-    
-    trading_days = max(1, len(df))
-    cagr = round((((final_val / initial_capital) ** (252.0 / trading_days)) - 1.0) * 100.0, 2) if final_val > 0 else 0.0
-
-    # Daily returns & Sharpe Ratio
-    eq_series = pd.Series([e["portfolio_value"] for e in equity_curve])
-    daily_returns = eq_series.pct_change().dropna()
-    
-    mean_ret = daily_returns.mean()
-    std_ret = daily_returns.std()
-    sharpe_ratio = round(float((mean_ret / std_ret) * math.sqrt(252)), 2) if std_ret > 0 else 0.0
-
-    wins = [t for t in trade_log if t["win"]]
-    win_rate = round((len(wins) / len(trade_log)) * 100.0, 2) if trade_log else 0.0
+    final, trades = sim["final"], sim["trades"]
+    years = max((df["time"].iloc[-1] - df["time"].iloc[0]).days, 1) / 365.25
+    returns = pd.Series([p["portfolio_value"] for p in sim["curve"]]).pct_change().dropna()
+    deviation = returns.std()
 
     return {
         "ticker": ticker,
         "initial_capital": initial_capital,
-        "final_capital": round(final_val, 2),
-        "total_return_pct": total_return_pct,
-        "cagr": cagr,
-        "max_drawdown_pct": round(max_drawdown_pct, 2),
-        "sharpe_ratio": sharpe_ratio,
-        "total_trades": len(trade_log),
-        "win_rate_pct": win_rate,
-        "trade_log": trade_log,
-        "equity_curve": equity_curve
+        "final_capital": round(final, 2),
+        "total_return_pct": round((final / initial_capital - 1) * 100, 2),
+        "cagr": round(((final / initial_capital) ** (1 / years) - 1) * 100, 2),
+        "max_drawdown_pct": round(sim["max_drawdown"], 2),
+        "sharpe_ratio": round(float(returns.mean() / deviation * math.sqrt(252)), 2) if deviation > 0 else 0.0,
+        "total_trades": len(trades),
+        "win_rate_pct": round(sum(t["win"] for t in trades) / len(trades) * 100, 2) if trades else 0.0,
+        "trade_log": trades,
+        "open_position": sim["open_position"],
+        "equity_curve": sim["curve"],
     }
-
-# Alias for backward compatibility
-run_backtest = run_indicator_backtest
-

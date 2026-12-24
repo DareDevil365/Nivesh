@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Activity, TrendingUp, ShieldCheck, Brain, Sparkles } from "lucide-react";
 import StockSearchInput from "@/components/StockSearchInput";
 import SectorHeatmap from "@/components/SectorHeatmap";
@@ -13,28 +12,31 @@ const FEATURED_STOCKS = [
   { ticker: "INFY.NS", name: "Infosys Ltd", sector: "IT Services" },
   { ticker: "HDFCBANK.NS", name: "HDFC Bank Ltd", sector: "Banking" },
   { ticker: "ICICIBANK.NS", name: "ICICI Bank Ltd", sector: "Banking" },
-  { ticker: "TATAMOTORS.NS", name: "Tata Motors Ltd", sector: "Automobile" },
+  { ticker: "TMPV.NS", name: "Tata Motors Passenger Vehicles", sector: "Automobile" },
 ];
 
 export default function HomePage() {
   return (
     <div className="space-y-12">
       {/* Hero Banner */}
-      <div className="bg-surface border border-border rounded-card p-8 md:p-12 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl -z-0 pointer-events-none" />
+      <div className="bg-surface border border-border rounded-card p-8 md:p-12 relative z-20">
+        {/* Only the glow is clipped: the search results must be able to hang below this box. */}
+        <div className="absolute inset-0 overflow-hidden rounded-card pointer-events-none">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+        </div>
 
         <div className="relative z-10 max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-positive text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
-            ₹0-Budget Institutional-Grade NSE Intelligence
+            Every company on the NSE
           </div>
 
           <h1 className="font-heading text-3xl md:text-5xl font-bold text-neutralText leading-tight">
-            NSE Stock Research, NL Backtesting & Trading Psychology
+            See the whole picture of a company and its market
           </h1>
 
           <p className="text-mutedText text-base md:text-lg leading-relaxed">
-            Analyze Indian stocks with 5-axis Snowflake visual radar charts, backtest trading strategies in plain English, and diagnose your trading psychology habits — 100% deterministic, backed by code, not LLM hallucinations.
+            Accounts, price, news, suppliers and customers, sector growth and IPOs, with the reason behind every score. AI is used only to read documents and news. All figures and ratings come from fixed rules.
           </p>
 
           {/* Quick Search with Autocomplete Typeahead */}
@@ -81,7 +83,6 @@ export default function HomePage() {
 
       {/* Live Sector Heatmap */}
       <div className="space-y-3">
-        <h2 className="font-heading font-semibold text-xl text-neutralText">NSE Sector Performance</h2>
         <SectorHeatmap />
       </div>
 
@@ -93,7 +94,7 @@ export default function HomePage() {
           </div>
           <h3 className="font-heading font-bold text-neutralText text-lg">Snowflake Dashboard</h3>
           <p className="text-xs text-mutedText leading-relaxed">
-            5-axis visual radar representation evaluating Value, Future, Past, Health, and Dividend.
+            Scores a company on value, future, past, health and dividend, and shows every check behind each score.
           </p>
         </div>
 
@@ -121,9 +122,9 @@ export default function HomePage() {
           <div className="w-10 h-10 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
             <Brain className="w-5 h-5" />
           </div>
-          <h3 className="font-heading font-bold text-neutralText text-lg">Pseudo-Brain Digest</h3>
+          <h3 className="font-heading font-bold text-neutralText text-lg">Filings and News</h3>
           <p className="text-xs text-mutedText leading-relaxed">
-            Summarizes corporate filings, insider trades, and concalls with linked sources — numbers always come from code.
+            Reads company filings, news and annual reports, with a link to each source.
           </p>
         </div>
       </div>

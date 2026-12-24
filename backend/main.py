@@ -1,9 +1,21 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from config import settings
-from routers import companies, screener, watchlist, backtest, behavior, research
+from routers import companies, screener, watchlist, backtest, behavior, research, signals, market
+from services.price_alerts import start_checking
+from services.warm_up import warm_up
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    warm_up()
+    start_checking()
+    yield
 
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.PROJECT_NAME,
     version="1.0.0",
     description="Nivesh Backend — NSE Equity Research, Backtesting & Behavior Analysis Platform"
@@ -32,6 +44,8 @@ app.include_router(watchlist.router)
 app.include_router(backtest.router)
 app.include_router(behavior.router)
 app.include_router(research.router)
+app.include_router(signals.router)
+app.include_router(market.router)
 
 @app.get("/")
 @app.get("/api")

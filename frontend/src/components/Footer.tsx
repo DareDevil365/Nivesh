@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
               Watchlist
             </Link>
             <Link href="/leaderboard" className="hover:text-primary transition-colors">
-              Leaderboard
+              My saved strategies
             </Link>
           </div>
         </div>

@@ -102,6 +102,7 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
                 })
 
         roe = profile.get("roe")
+        roce = profile.get("roce")
         if roe is not None:
             if roe > 20.0:
                 rule_based_flags.append({
@@ -148,17 +149,17 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
                 })
 
         # Revenue growth trend
-        rev_growth = profile.get("revenue_growth_3yr")
+        rev_growth = profile.get("revenue_growth_yoy")
         if rev_growth is not None:
             if rev_growth > 15.0:
                 rule_based_flags.append({
                     "type": "numeric_check", "label": "Revenue Growth",
-                    "text": f"Strong revenue CAGR of {rev_growth:.1f}% — top-line momentum intact", "status": "positive"
+                    "text": f"Latest quarter’s sales were {rev_growth:.0f}% higher than a year before", "status": "positive"
                 })
             elif rev_growth < 0:
                 rule_based_flags.append({
                     "type": "numeric_check", "label": "Revenue Trend",
-                    "text": f"Revenue shrinking at {rev_growth:.1f}% — investigate structural demand headwinds", "status": "negative"
+                    "text": f"Latest quarter’s sales changed {rev_growth:.0f}% from a year before", "status": "negative"
                 })
 
         # ROCE vs ROE divergence (earnings quality signal)
@@ -176,17 +177,17 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
                 })
 
         # EPS growth momentum
-        eps_growth = profile.get("eps_growth_3yr")
+        eps_growth = profile.get("profit_growth_yoy")
         if eps_growth is not None:
             if eps_growth > 20.0:
                 rule_based_flags.append({
                     "type": "numeric_check", "label": "EPS Growth",
-                    "text": f"EPS compounding at {eps_growth:.1f}% — strong earnings per share momentum", "status": "positive"
+                    "text": f"Latest quarter’s profit was {eps_growth:.0f}% higher than a year before", "status": "positive"
                 })
             elif eps_growth < -5.0:
                 rule_based_flags.append({
                     "type": "numeric_check", "label": "EPS Growth",
-                    "text": f"Declining EPS growth of {eps_growth:.1f}% — profitability per share is eroding", "status": "negative"
+                    "text": f"Latest quarter’s profit changed {eps_growth:.0f}% from a year before", "status": "negative"
                 })
 
         # Payout ratio sustainability

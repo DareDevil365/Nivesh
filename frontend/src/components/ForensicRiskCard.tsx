@@ -7,29 +7,44 @@ import { ShieldAlert, ShieldCheck, AlertTriangle, RefreshCw, Loader2, Info } fro
 interface ForensicData {
   ticker: string;
   altman_z: {
-    score: number;
-    zone: string;
+    available: boolean;
+    score: number | null;
+    zone?: string;
+    as_of?: string;
     status: string;
     description: string;
   };
   beneish_m: {
-    score: number;
-    flagged: boolean;
+    available: boolean;
+    score: number | null;
+    flagged?: boolean;
     status: string;
     description: string;
   };
   cash_conversion_cycle: {
-    ccc_days: number;
-    dio_days: number;
-    dso_days: number;
-    dpo_days: number;
+    available: boolean;
+    ccc_days: number | null;
+    dio_days?: number;
+    dso_days?: number;
+    dpo_days?: number;
+    description?: string;
   };
   promoter_pledge: {
-    pledged_pct: number;
+    pledged_pct: number | null;
     label: string;
     status: string;
     description: string;
   };
+}
+
+const BADGE_TONES: Record<string, string> = {
+  positive: "bg-positive/20 text-positive",
+  neutral: "bg-amber-500/20 text-amber-400",
+  negative: "bg-negative/20 text-negative",
+};
+
+function badgeClass(status: string) {
+  return `text-[10px] px-2 py-0.5 rounded font-bold ${BADGE_TONES[status] ?? "bg-bg text-mutedText border border-border"}`;
 }
 
 export default function ForensicRiskCard({ ticker }: { ticker: string }) {
@@ -89,30 +104,24 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           </h3>
         </div>
         <span className="text-[11px] text-mutedText bg-bg px-2.5 py-0.5 rounded border border-border">
-          Ind AS Accounting Diagnostics
+          {altman_z.as_of ? `Year ended ${altman_z.as_of}` : "Annual statements"}
         </span>
       </div>
 
       {/* Grid of 4 Key Checks */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border border-b border-border">
-        {/* 1. Altman Z'-Score */}
+        {/* 1. Altman Z''-Score */}
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-semibold text-mutedText">Altman Z'-Score</span>
+            <span className="text-[10px] uppercase font-semibold text-mutedText">Altman Z''-Score</span>
             <span
-              className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                altman_z.status === "positive"
-                  ? "bg-positive/20 text-positive"
-                  : altman_z.status === "neutral"
-                  ? "bg-amber-500/20 text-amber-400"
-                  : "bg-negative/20 text-negative"
-              }`}
+              className={badgeClass(altman_z.status)}
             >
-              {altman_z.zone}
+              {altman_z.zone ?? "Unavailable"}
             </span>
           </div>
           <div className="font-heading font-bold text-2xl text-neutralText">
-            {altman_z.score}
+            {altman_z.score ?? "N/A"}
           </div>
           <p className="text-[11px] text-mutedText leading-snug">
             {altman_z.description}
@@ -124,15 +133,13 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase font-semibold text-mutedText">Beneish M-Score</span>
             <span
-              className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                !beneish_m.flagged ? "bg-positive/20 text-positive" : "bg-negative/20 text-negative"
-              }`}
+              className={badgeClass(beneish_m.status)}
             >
-              {!beneish_m.flagged ? "Clean Accruals" : "Manipulation Flag"}
+              {!beneish_m.available ? "Unavailable" : beneish_m.flagged ? "Flagged" : "Not Flagged"}
             </span>
           </div>
           <div className="font-heading font-bold text-2xl text-neutralText">
-            {beneish_m.score}
+            {beneish_m.score ?? "N/A"}
           </div>
           <p className="text-[11px] text-mutedText leading-snug">
             {beneish_m.description}
@@ -148,10 +155,12 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
             </span>
           </div>
           <div className="font-heading font-bold text-2xl text-neutralText">
-            {cash_conversion_cycle.ccc_days} Days
+            {cash_conversion_cycle.available ? `${cash_conversion_cycle.ccc_days} Days` : "N/A"}
           </div>
           <p className="text-[11px] text-mutedText leading-snug">
-            DIO {cash_conversion_cycle.dio_days}d + DSO {cash_conversion_cycle.dso_days}d - DPO {cash_conversion_cycle.dpo_days}d
+            {cash_conversion_cycle.available
+              ? `Inventory ${cash_conversion_cycle.dio_days}d + receivables ${cash_conversion_cycle.dso_days}d - payables ${cash_conversion_cycle.dpo_days}d`
+              : cash_conversion_cycle.description}
           </p>
         </div>
 
@@ -160,19 +169,13 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase font-semibold text-mutedText">Promoter Pledge</span>
             <span
-              className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                promoter_pledge.status === "positive"
-                  ? "bg-positive/20 text-positive"
-                  : promoter_pledge.status === "neutral"
-                  ? "bg-amber-500/20 text-amber-400"
-                  : "bg-negative/20 text-negative"
-              }`}
+              className={badgeClass(promoter_pledge.status)}
             >
               {promoter_pledge.label}
             </span>
           </div>
           <div className="font-heading font-bold text-2xl text-neutralText">
-            {promoter_pledge.pledged_pct}%
+            {promoter_pledge.pledged_pct === null ? "N/A" : `${promoter_pledge.pledged_pct}%`}
           </div>
           <p className="text-[11px] text-mutedText leading-snug">
             {promoter_pledge.description}
@@ -183,7 +186,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
       <div className="px-6 py-2.5 text-[10px] text-mutedText flex items-center gap-1.5 bg-bg/50">
         <Info className="w-3.5 h-3.5 text-secondary flex-shrink-0" />
         <span>
-          Altman Z'-Score &gt; 2.90 indicates safe solvency. Beneish M-Score &lt; -1.78 confirms clean accounting. Pledged shares &gt; 25% represents margin-call risk.
+          From the latest annual statements. Altman Z'' above 2.6 is safe, below 1.1 is distress. A Beneish M-Score above -1.78 is flagged for a closer look.
         </span>
       </div>
     </div>

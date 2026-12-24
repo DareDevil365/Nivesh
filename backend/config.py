@@ -13,5 +13,10 @@ class Settings:
     GEMINI_API_KEYS: str = os.getenv("GEMINI_API_KEYS", os.getenv("GEMINI_API_KEY", ""))
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
     ENV: str = os.getenv("ENV", "development")
+    AC_API_KEY: str = os.getenv("AC_API_KEY", "")
+    AC_API_BASE_URL: str = os.getenv("AC_API_BASE_URL", "")
+    ALERTS_TELEGRAM_BOT_TOKEN: str = os.getenv("ALERTS_TELEGRAM_BOT_TOKEN", "").strip()
+    ALERTS_TELEGRAM_CHAT_ID: str = os.getenv("ALERTS_TELEGRAM_CHAT_ID", "").strip()
+    PORTFOLIO_TICKERS: str = os.getenv("PORTFOLIO_TICKERS", "")
 
 settings = Settings()

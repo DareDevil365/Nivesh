@@ -16,6 +16,8 @@ interface QuarterlyData {
   quarters: string[];
   rows: QuarterlyRow[];
   data_source: string;
+  missing?: string[];
+  consolidated?: boolean;
   message?: string;
 }
 
@@ -26,6 +28,7 @@ interface QuarterlyResultsProps {
 function fmt(val: number | null, unit: string): string {
   if (val === null || val === undefined) return "—";
   if (unit === "%") return `${val.toFixed(1)}%`;
+  if (unit === "₹") return `₹${val.toFixed(2)}`;
   if (unit === "₹ Cr") {
     if (Math.abs(val) >= 100000) return `₹${(val / 100000).toFixed(1)}L Cr`;
     if (Math.abs(val) >= 1000) return `₹${(val / 1000).toFixed(1)}K Cr`;
@@ -202,7 +205,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
                         ) : (
                           <TrendingDown className="w-2.5 h-2.5" />
                         )}
-                        {growthPct(lastVal, yoyVal)}
+                        {isPct ? `${lastVal >= yoyVal ? "+" : ""}${(lastVal - yoyVal).toFixed(1)} pts` : growthPct(lastVal, yoyVal)}
                       </span>
                     ) : (
                       <span className="text-mutedText text-[10px]">—</span>
@@ -216,7 +219,13 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
       </div>
 
       <div className="px-6 py-3 border-t border-border/50 text-[10px] text-mutedText flex items-center gap-1.5">
-        <span>All values in ₹ Crores (Consolidated). YoY Chg = same quarter last year comparison.</span>
+        <span>
+          {data.data_source === "nse"
+            ? `From the results the company filed with the NSE (${data.consolidated ? "whole group" : "single company"}). Expenses leave out interest and depreciation.`
+            : "From Yahoo Finance, because the NSE files could not be read."}{" "}
+          {!!data.missing?.length && `No figures found for ${data.missing.join(", ")}. `}
+          YoY Chg compares with the same quarter last year. EPS is not adjusted for later splits or bonuses.
+        </span>
       </div>
     </div>
   );
