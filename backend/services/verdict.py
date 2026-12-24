@@ -16,6 +16,7 @@ CHEAP_AT, EXPENSIVE_AT = 0.80, 1.25  # today's multiple divided by the normal on
 SAME_WITHIN = 1.5  # two sources further apart than this are not describing the same company
 GROWTH_GAP = 5.0  # points a year between the growth the price needs and the growth achieved
 MIN_PEERS = 4
+COLLAPSED = 0.25  # last year's profit is less than a quarter of its usual level
 MAX_PEERS = 30
 
 
@@ -50,6 +51,18 @@ def past_is_comparable(today: Optional[float], from_accounts: float) -> bool:
     return not today or today <= 0 or 1 / SAME_WITHIN <= today / from_accounts <= SAME_WITHIN
 
 
+def profit_trouble(pe: Optional[float], years: List[Dict[str, Any]]) -> Optional[str]:
+    """Why today's P/E would mislead, or None. A P/E on almost no profit is huge without saying anything about the price."""
+    profits = [y["net_income"] for y in years[:4] if y.get("net_income") is not None]
+    if len(profits) >= 3 and median(profits[1:]) > 0 and profits[0] < median(profits[1:]) * COLLAPSED:
+        if profits[0] < 0:
+            return "It made a loss last year"
+        if profits[1] > 0:
+            return f"Profit fell {(1 - profits[0] / profits[1]) * 100:.0f}% last year" + (", and the last 12 months are a loss" if pe is None or pe <= 0 else "")
+        return "Profit is far below its usual level"
+    return "It made a loss over the last 12 months" if profits and profits[0] > 0 and (pe is None or pe <= 0) else None
+
+
 def judge_price(profile: Dict[str, Any], years: List[Dict[str, Any]], valuation: Dict[str, Any], peers: List[float]) -> Dict[str, Any]:
     checks: List[Dict[str, Any]] = []
     financial = (profile.get("sector") or "").lower() in FINANCIAL_SECTORS
@@ -61,15 +74,24 @@ def judge_price(profile: Dict[str, Any], years: List[Dict[str, Any]], valuation:
         return 1 if now / normal <= CHEAP_AT else -1 if now / normal >= EXPENSIVE_AT else 0
 
     price, usual = profile.get("current_price"), []
+    trouble = profit_trouble(profile.get("pe"), years)
     for key, label, what in (("pe_bands", "P/E against its own past", "yearly profit"), ("pb_bands", "P/B against its own past", "net worth")):
-        band = valuation.get(key)
+        band = valuation.get(key) if key != "pe_bands" or not trouble else None
         if band and band["median"] > 0 and past_is_comparable(profile.get(key[:2]), band["current"]):
             add(label, compare(band["current"], band["median"]),
                 f"Costs {band['current']} times its {what}. Its usual level over {band['years']} years is {band['median']}.")
             if price:
                 usual.append(price * band["median"] / band["current"])
-    pe = profile.get("pe")
-    if pe and pe > 0 and len(peers) >= MIN_PEERS:
+    pe, worth = profile.get("pe"), valuation.get("pb_bands")
+    profits = [y["net_income"] for y in years[:4] if y.get("net_income") is not None]
+    if trouble:
+        average = sum(profits) / len(profits)
+        if average > 0 and len(profits) >= 3 and worth and years[0].get("equity") and past_is_comparable(profile.get("pb"), worth["current"]) and len(peers) >= MIN_PEERS:
+            times, normal = worth["current"] * years[0]["equity"] / average, median(peers)  # price / yearly profit, without needing the currency
+            add("Price against an average year", compare(times, normal),
+                f"{trouble}, so the usual P/E says little. The price is {times:.0f} times its average profit of the last {len(profits)} years. "
+                f"The middle of its sector is {normal:.0f}. This only helps if profit recovers.")
+    elif pe and pe > 0 and len(peers) >= MIN_PEERS:
         normal = median(peers)
         add("P/E against its sector", compare(pe, normal),
             f"P/E is {pe:.0f}. The middle of the {len(peers)} largest others in its sector is {normal:.0f}.")
@@ -82,11 +104,11 @@ def judge_price(profile: Dict[str, Any], years: List[Dict[str, Any]], valuation:
     votes = [{"cheap": 1, "fair": 0, "expensive": -1}[c["vote"]] for c in checks]
     if len(votes) < 2:
         status, label = "unknown", "Can't tell"
-        summary = "The company has no yearly profit to value it on." if (pe is None or pe <= 0) else "Too few checks could be done to give a fair answer."
+        summary = f"{trouble}, and there is too little else to value it on." if trouble else "It has no profit to value it on." if (pe is None or pe <= 0) else "Too few checks could be done to give a fair answer."
     else:
         average = sum(votes) / len(votes)
         if average >= 0.5:
-            status, label = "cheap", "Looks undervalued"
+            status, label = ("mixed", "Cheap if profit recovers") if trouble else ("cheap", "Looks undervalued")
         elif average <= -0.5:
             status, label = "expensive", "Looks overpriced"
         elif 1 in votes and -1 in votes:
@@ -96,7 +118,7 @@ def judge_price(profile: Dict[str, Any], years: List[Dict[str, Any]], valuation:
         parts = [f"{votes.count(v)} {word}" for v, word in ((1, "cheap"), (0, "fair"), (-1, "expensive")) if votes.count(v)]
         summary = f"{len(votes)} checks: {', '.join(parts)}."
     return {"status": status, "label": label, "summary": summary, "checks": checks,
-            "usual_price": [round(min(usual)), round(max(usual))] if usual and len(votes) >= 2 else None}
+            "usual_price": [round(min(usual)), round(max(usual))] if usual and len(votes) >= 2 and not trouble else None}
 
 
 def judge_business(profile: Dict[str, Any], years: List[Dict[str, Any]], forensic: Optional[Dict[str, Any]]) -> Dict[str, Any]:

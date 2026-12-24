@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { IpoExperts } from "@/components/ExpertViews";
-import { CHECK_TONE, CHECK_WORD, IpoCheck, priceBand } from "@/lib/ipo";
+import { checkCount, CHECK_TONE, CHECK_WORD, IpoCheck, priceBand } from "@/lib/ipo";
 import { errorText, rupees } from "@/lib/research";
 
 interface Detail {
@@ -81,7 +81,7 @@ function Source({ page }: { page: number | null }) {
 function Points({ items, empty }: { items: ({ text: string } & Quoted)[]; empty: string }) {
   if (!items.length) return <p className="text-mutedText">{empty}</p>;
   return (
-    <ul className="space-y-3">
+    <ul className="rows">
       {items.map((i) => (
         <li key={i.text}>
           <p className="text-neutralText">{i.text}</p>
@@ -96,7 +96,7 @@ function ShareList({ title, share, unit }: { title: string; share: Share; unit: 
   const known = ["1", "5", "10"].filter((n) => share.pct[n] !== null && share.pct[n] !== undefined);
   return (
     <div className="space-y-2">
-      <h3 className="font-semibold text-neutralText">{title}</h3>
+      <h3 className="sub-title">{title}</h3>
       {known.length === 0 && <p className="text-mutedText">Not confirmed in the prospectus.</p>}
       {known.map((n) => (
         <div key={n} className="space-y-1">
@@ -124,8 +124,8 @@ function TabBody({ tab, data }: { tab: Tab; data: Research }) {
             ))}
           </ul>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2"><h3 className="font-semibold text-neutralText">Its strengths, as it describes them</h3><Points items={data.strengths} empty="None could be confirmed." /></div>
-            <div className="space-y-2"><h3 className="font-semibold text-neutralText">What could drive growth</h3><Points items={data.growth_drivers} empty="None could be confirmed." /></div>
+            <div className="space-y-2"><h3 className="sub-title">Its strengths, as it describes them</h3><Points items={data.strengths} empty="None could be confirmed." /></div>
+            <div className="space-y-2"><h3 className="sub-title">What could drive growth</h3><Points items={data.growth_drivers} empty="None could be confirmed." /></div>
           </div>
         </div>
       );
@@ -175,8 +175,8 @@ function TabBody({ tab, data }: { tab: Tab; data: Research }) {
           <p className="text-neutralText">New money for the company: {crore(a.split.fresh)}. To owners who are selling: {crore(a.split.sale)}{a.split.sale_pct !== null && `, which is ${a.split.sale_pct}% of the total`}.</p>
           {data.promoter_before_pct !== null && <p className="text-mutedText">The founding owners (promoters) hold {data.promoter_before_pct}% before the IPO.</p>}
           {data.use_of_money.length === 0 && <p className="text-mutedText">The planned uses could not be confirmed.</p>}
-          <ul className="space-y-3">
-            {data.use_of_money.map((u) => <li key={u.purpose} className="flex justify-between gap-4 border-b border-border pb-2"><span className="text-neutralText">{u.purpose}<Source page={u.page} /></span><span className="tabular-nums text-neutralText shrink-0">{u.amount === null ? "Amount not fixed" : crore(u.amount)}</span></li>)}
+          <ul className="rows">
+            {data.use_of_money.map((u) => <li key={u.purpose} className="flex justify-between gap-4"><span className="text-neutralText">{u.purpose}<Source page={u.page} /></span><span className="tabular-nums text-neutralText shrink-0">{u.amount === null ? "Amount not fixed" : crore(u.amount)}</span></li>)}
           </ul>
         </div>
       );
@@ -248,7 +248,7 @@ function IpoResearch() {
       <header className="bg-surface border border-border rounded-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="font-heading font-bold text-2xl md:text-3xl text-neutralText">{ready?.company ?? symbol}</h1>
-          {ready && <p className="text-sm text-neutralText"><b className="text-positive">{ready.analysis.good} good</b>, <b className="text-negative">{ready.analysis.bad} concerns</b> of {ready.analysis.judged} checks</p>}
+          {ready && <p className="text-sm text-neutralText">{checkCount(ready.analysis.checks)}</p>}
         </div>
         {ready && <p className="text-sm text-mutedText max-w-3xl">{ready.business}</p>}
         {detail && (

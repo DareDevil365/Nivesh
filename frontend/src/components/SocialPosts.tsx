@@ -33,9 +33,9 @@ export default function SocialPosts({ ticker, name }: { ticker: string; name: st
   }, [ticker]);
 
   return (
-    <section className="space-y-3">
+    <section className="topic space-y-3">
       <div>
-        <h3 className="font-heading font-bold text-base text-neutralText">
+        <h3 className="card-title">
           Social posts <span className="ml-1 px-2 py-0.5 rounded bg-negative/20 text-negative text-2xs align-middle">Unverified</span>
         </h3>
         <p className="text-xs text-mutedText">Anyone can write these, and some try to push a price up. They never affect Nivesh&apos;s signals.</p>
@@ -51,10 +51,10 @@ export default function SocialPosts({ ticker, name }: { ticker: string; name: st
       {error && <p className="py-2 text-sm text-negative">{error}</p>}
       {!data && !error && <p className="py-2 text-sm text-mutedText">Loading posts…</p>}
       {data?.posts.length === 0 && <p className="py-2 text-sm text-mutedText">No posts found on Stocktwits.</p>}
-      <ul className="divide-y divide-border">
+      <ul className="rows">
         {data?.posts.slice(0, showAll ? undefined : 6).map((p) => (
-          <li key={p.id} className="py-3 space-y-1">
-            <p className="text-xs text-neutralText whitespace-pre-line break-words">{p.text.replace(/\s*\n\s*/g, "\n")}</p>
+          <li key={p.id} className="space-y-1">
+            <p className="text-xs text-neutralText whitespace-pre-line break-words">{p.text.replace(/&amp;/g, "&").replace(/\s*\n\s*/g, "\n")}</p>
             <a href={p.url} target="_blank" rel="noreferrer" className="text-2xs text-mutedText hover:text-neutralText">
               {p.author} on Stocktwits · {shortDate(p.published)}
             </a>

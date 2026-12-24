@@ -5,6 +5,7 @@ from typing import Any, Dict
 from routers.backtest import execute_backtest
 from routers.signals import _run
 from services import local_store
+from services.earnings_calls import get_documents
 from services.insider_trades import get_buying, get_insider_trades
 from services.pseudo_brain import get_company_research_notes
 
@@ -25,9 +26,8 @@ def get_research_notes(ticker: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/api/companies/{ticker}/documents")
-def get_documents(ticker: str):
-    notes = get_company_research_notes(ticker)
-    return {"ticker": ticker, "documents": notes["announcements"]}
+def get_company_documents(ticker: str):
+    return _run(lambda: get_documents(ticker))
 
 @router.get("/api/companies/{ticker}/insider-activity")
 def get_insider_activity(ticker: str):

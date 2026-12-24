@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from services import insider_trades, ipo_research, ipo_service, local_store, market_table, nse_client
+from services import fair_ideas, insider_trades, ipo_research, ipo_service, local_store, market_table, nse_client
 from services.price_store import get_prices
 from services.signal_engine import COST_PER_SIDE, TOP_N, get_snapshot, pick
 from services.snowflake import get_snowflake
@@ -20,7 +20,7 @@ from services.verdict import get_verdict
 
 logger = logging.getLogger(__name__)
 
-PAPER, SAMPLE, IPO, INSIDER, VISIT = "paper_month_v1", "sample_call_v1", "ipo_call_v1", "insider_call_v1", "page_visit"
+PAPER, SAMPLE, IPO, INSIDER, FAIR, VISIT = "paper_month_v1", "sample_call_v1", "ipo_call_v1", "insider_call_v1", "fair_call_v1", "page_visit"
 SAMPLE_FROM, SAMPLE_STEP = 500, 10  # every 10th of the 500 largest companies, so nobody's taste decides which are judged
 PAUSE = 4  # seconds between companies, to stay polite to the data sources
 EVERY = 6 * 3600
@@ -99,11 +99,22 @@ def record_insiders() -> None:
                                       "buyers": item["buyers"], "net": item["net"]}, f"{snap['as_of']}:{ticker}")
 
 
+def record_fair() -> None:
+    """Once a month, the business-and-price list. It has no past test, so this is the only way to learn if it works."""
+    found = fair_ideas.get_fair_ideas()["list"]
+    if not found or (date.today() - date.fromisoformat(found["as_of"])).days > 7:
+        return  # still being checked, or old; the next round in a few hours picks it up
+    month = _month(found["as_of"])
+    if not any(r["id"].startswith(month) for r in local_store.every(FAIR)):
+        for item in found["items"]:
+            local_store.put(FAIR, {"date": found["as_of"], "ticker": item["ticker"], "name": item["name"], "price": round(item["price"], 2)}, f"{month}:{item['ticker']}")
+
+
 def record_all() -> None:
     if not _running.acquire(blocking=False):
         return
     try:
-        for step in (record_paper, record_ipos, record_insiders, record_sample):
+        for step in (record_paper, record_ipos, record_insiders, record_fair, record_sample):
             try:
                 step()
             except Exception as error:
@@ -151,6 +162,7 @@ LABELS = (
 
 
 INSIDER_LABELS = (("3 or more insiders buying", lambda r: True),)
+FAIR_LABELS = (("Good business, fair price list", lambda r: True),)
 
 
 def sample_result(rows: List[Dict[str, Any]], close: pd.DataFrame, index: pd.Series, labels=LABELS) -> List[Dict[str, Any]]:
@@ -193,7 +205,7 @@ def get_record() -> Dict[str, Any]:
     close, index = data["close"], data["index"]
     months, sample, ipos = local_store.every(PAPER), local_store.every(SAMPLE), local_store.every(IPO)
     return {
-        "as_of": index.index[-1].strftime("%Y-%m-%d"), "paper": paper_result(months, close, index), "sample": sample_result(sample, close, index) + sample_result(local_store.every(INSIDER), close, index, INSIDER_LABELS),
+        "as_of": index.index[-1].strftime("%Y-%m-%d"), "paper": paper_result(months, close, index), "sample": sample_result(sample, close, index) + sample_result(local_store.every(INSIDER), close, index, INSIDER_LABELS) + sample_result(local_store.every(FAIR), close, index, FAIR_LABELS),
         "sample_start": min((r["date"] for r in sample), default=None), "ipos": ipo_result(ipos), "enough": ENOUGH,
         "pages": sorted(({"page": v["id"], "count": v["count"], "last": v["last"]} for v in local_store.every(VISIT)), key=lambda v: -v["count"]),
     }
@@ -201,4 +213,4 @@ def get_record() -> Dict[str, Any]:
 
 def export() -> Dict[str, Any]:
     """Everything saved, to keep a copy somewhere safe."""
-    return {"saved_on": str(date.today()), **{kind: local_store.every(kind) for kind in (PAPER, SAMPLE, IPO, INSIDER)}}
+    return {"saved_on": str(date.today()), **{kind: local_store.every(kind) for kind in (PAPER, SAMPLE, IPO, INSIDER, FAIR)}}

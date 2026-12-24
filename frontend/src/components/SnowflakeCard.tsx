@@ -55,7 +55,7 @@ export default function SnowflakeCard({ ticker }: { ticker: string }) {
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-heading font-bold text-base text-neutralText">Snowflake: the company from five sides</h2>
+        <h2 className="card-title">Snowflake: the company from five sides</h2>
         {data && (
           <p className="text-sm text-mutedText">
             <span className={`font-heading font-bold text-xl ${tone(data.overall)}`}>{data.overall ?? "—"}</span> / {data.out_of}

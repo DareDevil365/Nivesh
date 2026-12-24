@@ -20,7 +20,7 @@ const YEAR = 365;
 const cell = (v: number | null) => (v === null ? <span className="text-mutedText">—</span> : <span className={v < 0 ? "text-negative" : "text-positive"}>{signed(v)}</span>);
 const Panel = ({ title, note, children }: { title: string; note: string; children: React.ReactNode }) => (
   <section className="bg-surface border border-border rounded-card p-5 space-y-4 min-w-0">
-    <div><h2 className="font-heading font-bold text-lg text-neutralText">{title}</h2><p className="text-xs text-mutedText mt-0.5 max-w-3xl">{note}</p></div>
+    <div><h2 className="card-title">{title}</h2><p className="text-xs text-mutedText mt-0.5 max-w-3xl">{note}</p></div>
     {children}
   </section>
 );

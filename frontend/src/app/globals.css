@@ -11,7 +11,7 @@
   --negative-color: #E74C3C;
   --text-color: #E6EDEA;
   --muted-text: #8FA096;
-  --border-color: #223028;
+  --border-color: #34463D;
 }
 
 body {
@@ -36,6 +36,60 @@ p {
   outline: 2px solid #4CC38A;
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/*
+  Three levels of separation, the same on every page:
+  1. a topic: a card with a large title and a line under it, or .topic inside a card
+  2. an item in a list: .rows, a faint line and space on both sides
+  3. details of one item: a small gap only
+*/
+@layer components {
+  .card-title {
+    @apply text-xl font-bold text-neutralText;
+  }
+  .sub-title {
+    @apply text-base font-semibold text-neutralText;
+  }
+  .rounded-card > .card-title:first-child,
+  .rounded-card > :first-child:has(> .card-title) {
+    @apply border-b border-border pb-4;
+  }
+  .topic {
+    @apply border-t-2 border-border pt-6;
+  }
+  .rows > * {
+    @apply py-4;
+  }
+  .rows > * + * {
+    @apply border-t border-border;
+  }
+  .rows > :first-child {
+    @apply pt-0;
+  }
+  .rows > :last-child {
+    @apply pb-0;
+  }
+}
+
+/* The moving part of the loading mark */
+.loading-wave {
+  background: linear-gradient(90deg, #1f6b4a 0%, #4cc38a 25%, #b7f0d3 50%, #4cc38a 75%, #1f6b4a 100%);
+  background-size: 200% 100%;
+  animation: loading-wave 1.6s linear infinite;
+}
+@keyframes loading-wave {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-wave {
+    animation: none;
+  }
 }
 
 /* Custom Scrollbar */

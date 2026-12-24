@@ -77,13 +77,13 @@ function Points({ title, items }: { title: string; items?: string[] }) {
 
 function Story({ item }: { item: Item }) {
   return (
-    <li className="py-3 space-y-1.5">
+    <li className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2 text-2xs text-mutedText">
         <Badge status={item.status} />
         {item.tag === "risk" && <span className="font-semibold text-negative">Possible risk</span>}
         <span>{shortDate(item.published)}</span>
       </div>
-      <a href={item.url} target="_blank" rel="noreferrer" className="block text-sm text-neutralText hover:text-positive break-words">{item.title}</a>
+      <a href={item.url} target="_blank" rel="noreferrer" className="block text-base font-semibold text-neutralText hover:text-positive break-words">{item.title}</a>
       <p className="text-2xs text-mutedText">
         {item.source}
         {!!item.also_in && ` and ${item.also_in} other${item.also_in > 1 ? "s" : ""}`}
@@ -165,9 +165,9 @@ export default function NewsAndFilings({ ticker }: { ticker: string }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <section className="lg:col-span-2 min-w-0 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div>
-            <h3 className="font-heading font-bold text-base text-neutralText">News timeline</h3>
+            <h3 className="card-title">News timeline</h3>
             <p className="text-xs text-mutedText">
               NSE filings, newspapers and rumours together{timeline && `, back to ${shortDate(timeline.from)}`}. No free source has every article.
             </p>
@@ -215,7 +215,7 @@ export default function NewsAndFilings({ ticker }: { ticker: string }) {
         {!timeline && !error && <p className="py-4 text-sm text-mutedText">Collecting news. The first visit can take about 15 seconds…</p>}
         {timeline && shown.length === 0 && <p className="py-4 text-sm text-mutedText">Nothing to show for this choice since {shortDate(timeline.from)}.</p>}
 
-        <ul className="divide-y divide-border">
+        <ul className="rows">
           {shown.map((i) =>
             i.filing ? (
               <FilingRow key={i.id} filing={i.about ? { ...i.filing, kind: `NSE asked about: “${i.about}”` } : i.filing} status={<Badge status={i.status} />} />
@@ -234,15 +234,15 @@ export default function NewsAndFilings({ ticker }: { ticker: string }) {
         )}
       </section>
 
-      <div className="min-w-0 space-y-8">
+      <div className="min-w-0 space-y-6 max-lg:border-t-2 max-lg:pt-6 lg:border-l lg:pl-6 border-border">
         <section className="space-y-3">
-          <h3 className="flex items-center gap-2 font-heading font-bold text-base text-neutralText">
+          <h3 className="card-title flex items-center gap-2">
             <CalendarClock className="w-4 h-4" /> Coming up
           </h3>
           {timeline?.events.length === 0 && <p className="text-sm text-mutedText">Nothing announced to the NSE yet.</p>}
-          <ul className="space-y-3">
+          <ul className="rows">
             {timeline?.events.map((e) => (
-              <li key={`${e.date}-${e.text}`} className="text-xs">
+              <li key={`${e.date}-${e.text}`} className="text-sm">
                 <p className="font-semibold text-neutralText">{shortDate(e.date)} · {e.kind}</p>
                 <p className="text-mutedText break-words">{e.text}</p>
               </li>

@@ -99,7 +99,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
       <div className="bg-surface border border-border rounded-card p-5 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-positive" />
-          <h4 className="font-heading font-bold text-sm text-neutralText">
+          <h4 className="sub-title">
             Fundamental Flags
             <span className="ml-2 text-2xs font-normal text-mutedText">
               (computed from exchange data — no AI guesswork)
@@ -114,7 +114,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             ))}
           </div>
         ) : (
-          <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+          <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border text-xs text-mutedText">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>Unable to compute fundamental flags — live price data may be unavailable for this stock.</span>
           </div>
@@ -126,7 +126,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
         <div className="bg-surface border border-purple-500/20 rounded-card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Brain className="w-4 h-4 text-purple-400" />
-            <h4 className="font-heading font-bold text-sm text-neutralText">
+            <h4 className="sub-title">
               AI-Derived Flags
               <span className="ml-2 text-2xs font-normal text-mutedText">
                 (extracted from company documents)
@@ -143,7 +143,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
 
       {/* ── Official Filings Links ── */}
       <div className="bg-surface border border-border rounded-card p-5 space-y-3">
-        <h4 className="font-heading font-bold text-sm text-neutralText flex items-center gap-2">
+        <h4 className="sub-title flex items-center gap-2">
           <FileText className="w-4 h-4 text-accent" />
           Official Exchange Filings
         </h4>

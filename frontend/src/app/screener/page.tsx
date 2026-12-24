@@ -154,7 +154,7 @@ export default function ScreenerPage() {
       </section>
 
       <form onSubmit={applyFilters} className="bg-surface border border-border rounded-card p-5 space-y-4">
-        <h2 className="font-heading font-bold text-base text-neutralText">Your own filters</h2>
+        <h2 className="card-title">Your own filters</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           <label className="space-y-1 text-xs text-mutedText">
             Sector
@@ -178,7 +178,7 @@ export default function ScreenerPage() {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading font-bold text-lg text-neutralText flex items-center gap-2">{rows.length.toLocaleString("en-IN")} stocks {loading && <Loader2 className="w-4 h-4 text-accent animate-spin" />}</h2>
+          <h2 className="card-title flex items-center gap-2">{rows.length.toLocaleString("en-IN")} stocks {loading && <Loader2 className="w-4 h-4 text-accent animate-spin" />}</h2>
           <button onClick={exportCsv} disabled={!rows.length} className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border hover:border-primary/50 text-neutralText text-xs font-semibold disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Download as CSV</button>
         </div>
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
@@ -189,7 +189,7 @@ export default function ScreenerPage() {
               <thead className="bg-bg text-mutedText border-b border-border">
                 <tr><th className="p-3 font-semibold">Company</th>{heading("current_price", "Price")}{heading("market_cap", "Size (₹ cr)")}{COLUMNS.map((c) => heading(c.key, c.label))}<th className="p-3"><span className="sr-only">Watch</span></th></tr>
               </thead>
-              <tbody className="divide-y divide-border/50 tabular-nums">
+              <tbody className="divide-y divide-border tabular-nums">
                 {sorted.slice((page - 1) * PAGE, page * PAGE).map((r) => (
                   <tr key={r.ticker} className="hover:bg-bg/40">
                     <td className="p-3 max-w-[240px]"><Link href={`/stock/${encodeURIComponent(r.ticker)}`} className="block truncate font-semibold text-neutralText hover:text-positive">{r.name}</Link><span className="block truncate text-2xs text-mutedText">{r.industry}</span></td>

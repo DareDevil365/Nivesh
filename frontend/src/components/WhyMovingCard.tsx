@@ -45,7 +45,7 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
 
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-4 text-sm">
-      <h2 className="font-bold text-lg text-neutralText">What may be moving it</h2>
+      <h2 className="card-title">What may be moving it</h2>
       {!data && <p className="text-mutedText">{error ?? "Checking filings, news, its industry and the market…"}</p>}
       {data && (
         <>
@@ -57,9 +57,9 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
           </p>
           <p className="text-neutralText">{data.move.text}{!data.clear && " No filing or news from the last few days explains it, so the reason is unclear."}</p>
           {data.facts.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="topic space-y-4">
               <p className="text-mutedText">Found in the last few days. Any of these may or may not be the reason:</p>
-              <ul className="space-y-2">
+              <ul className="rows">
                 {data.facts.slice(0, 6).map((f) => (
                   <li key={f.title + f.date}>
                     <span className="text-mutedText">{KIND[f.kind]}{f.date && `, ${f.kind === "deal" ? f.date : shortDate(f.date)}`}: </span>
@@ -70,9 +70,9 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
               </ul>
             </div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-border pt-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 topic">
             <div className="space-y-1.5">
-              <h4 className="font-semibold text-neutralText">Companies tied to it</h4>
+              <h4 className="sub-title">Companies tied to it</h4>
               {data.connected.length === 0 && (
                 <p className="text-mutedText">{data.report_read ? "Its annual report names no other listed company it buys from or sells to." : "Open Business, then Supply chain, once to have its annual report read. Listed suppliers and customers then show here."}</p>
               )}
@@ -84,7 +84,7 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
               ))}
             </div>
             <div className="space-y-1.5">
-              <h4 className="font-semibold text-neutralText">
+              <h4 className="sub-title">
                 Largest others in <Link href={`/market/group?kind=industry&name=${encodeURIComponent(data.industry)}`} className="text-positive hover:underline">{data.industry}</Link>
               </h4>
               {data.peers.slice(0, 5).map((p) => (

@@ -40,14 +40,14 @@ export function FilingRow({ filing, showCompany = false, status }: { filing: Fil
   };
 
   return (
-    <li className="py-3 space-y-2">
+    <li className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-2xs">
         {status}
         {label && <span className={`px-2 py-0.5 rounded font-semibold ${label.className}`}>{label.text}</span>}
         <span className="text-mutedText">{shortDate(filing.published)}</span>
         {showCompany && <span className="font-semibold text-neutralText">{filing.company}</span>}
       </div>
-      <p className="text-sm text-neutralText">{filing.kind}</p>
+      <p className="text-base font-semibold text-neutralText">{filing.kind}</p>
       {(filing.summary || !/has informed the Exchange about/i.test(filing.text)) && (
         <p className="text-xs text-mutedText break-words">{filing.summary ?? filing.text}</p>
       )}
@@ -89,7 +89,7 @@ export function FilingRow({ filing, showCompany = false, status }: { filing: Fil
 
 export default function FilingsList({ filings, showCompany = false }: { filings: Filing[]; showCompany?: boolean }) {
   return (
-    <ul className="divide-y divide-border">
+    <ul className="rows">
       {filings.map((f) => <FilingRow key={`${f.symbol}-${f.id}`} filing={f} showCompany={showCompany} />)}
     </ul>
   );

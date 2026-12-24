@@ -76,7 +76,7 @@ export default function RelativeStrengthCard({ ticker, price, dayChangePct }: Re
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-accent" />
-          <h3 className="font-heading font-semibold text-base text-neutralText">
+          <h3 className="card-title">
             Today against the Nifty 50, and distance from its averages
           </h3>
         </div>

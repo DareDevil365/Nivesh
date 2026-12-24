@@ -131,11 +131,11 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
   if (!data || data.data_source === "unavailable" || !data.rows.length) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <LineChart className="w-4 h-4 text-accent" />
           Key Ratios (Historical)
         </h3>
-        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border text-xs text-mutedText">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <span>{data?.message || "Historical ratio data unavailable for this stock."}</span>
         </div>
@@ -160,7 +160,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
     <div className="border border-border bg-surface rounded-card overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <LineChart className="w-4 h-4 text-accent" />
           Key Ratios
           <span className="text-xs text-mutedText font-normal ml-1">
@@ -280,7 +280,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
               <th className="p-3 text-right font-semibold text-mutedText">Trend</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/40">
+          <tbody className="divide-y divide-border">
             {uniqueRows.map((row, idx) => {
               const vals = row.values.slice(-7);
               const lastVal = vals.filter((v) => v !== null).slice(-1)[0] ?? null;
@@ -293,7 +293,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
 
               return (
                 <tr key={idx} className="hover:bg-bg/40 transition-colors">
-                  <td className="p-3 text-left font-medium text-mutedText sticky left-0 bg-surface z-10 border-r border-border/40">
+                  <td className="p-3 text-left font-medium text-mutedText sticky left-0 bg-surface z-10 border-r border-border">
                     {row.metric}
                   </td>
                   {vals.map((v, i) => (
@@ -322,7 +322,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
       </div>
       )}
 
-      <div className="px-6 py-3 border-t border-border/50 text-2xs text-mutedText">
+      <div className="px-6 py-3 border-t border-border text-2xs text-mutedText">
         Ratios computed from annual financial statements. CAGR = Compounded Annual Growth Rate over available history.
       </div>
     </div>

@@ -108,6 +108,20 @@ class ListTests(unittest.TestCase):
         self.assertEqual(as_object([{"target": 1}], "updates"), {"updates": [{"target": 1}]})
         self.assertEqual(as_object([{"updates": []}], "updates"), {"updates": []})
 
+    def test_questions_come_from_outside_and_answers_from_management(self):
+        raw = {"asker": "Ravi Shah", "firm": "Unknown Capital", "question": "Can the camera business reach INR 900 crores?", "question_quote": "Can the camera business reach INR 900 crores of revenue",
+               "question_page": 2, "answer": "They kept their guidance.", "answer_quote": "We will stay with our guidance for the full year", "answer_page": 2}
+        self.assertEqual(ec.checked_question(raw, PAGES, WHO)["asker"], "Ravi Shah")
+        self.assertIsNone(ec.checked_question({**raw, "answer_quote": raw["question_quote"]}, PAGES, WHO))
+        self.assertIsNone(ec.checked_question({**raw, "question_quote": raw["answer_quote"]}, PAGES, WHO))
+
+    def test_history_joins_the_files_of_one_call(self):
+        def row(day, text, name):
+            return {"an_dt": f"{day}-2026 10:00:00", "attchmntText": text, "attchmntFile": f"https://nsearchives.nseindia.in/{name}.pdf"}
+        rows = [row("30-Oct", "Transcript", "t"), row("27-Oct", "Link of Recording", "r"), row("26-Oct", "Presentation", "p"), row("20-Dec", "Link of Recording", "new")]
+        history = ec.call_history(rows)
+        self.assertEqual([(h["transcript"] is not None, h["recording"][-5:], bool(h["presentation"])) for h in history], [(False, "w.pdf", False), (True, "r.pdf"[-5:], True)])
+
     def test_small_company_without_calls(self):
         with patch.object(ec.nse_client, "get_announcements", return_value=[]):
             self.assertEqual(ec.get_calls("ABC")["summary"]["status"], "unavailable")

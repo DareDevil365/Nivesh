@@ -105,7 +105,7 @@ function GroupView() {
       {data && (
         <>
           <section className="bg-surface border border-border rounded-card p-5 space-y-4">
-            <h2 className="font-heading font-bold text-lg text-neutralText">Against the whole market</h2>
+            <h2 className="card-title">Against the whole market</h2>
             {lines.length > 0 && <ul className="list-disc pl-5 space-y-1 text-sm text-neutralText">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
             <dl className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               {FACTS.map((f) => {
@@ -124,7 +124,7 @@ function GroupView() {
 
           {last && (
             <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-              <h2 className="font-heading font-bold text-lg text-neutralText">₹100 invested three years ago</h2>
+              <h2 className="card-title">₹100 invested three years ago</h2>
               <p className="text-sm text-neutralText">Now ₹{last.group.toFixed(0)} spread equally over this group, and ₹{last.nifty.toFixed(0)} in the Nifty 50.</p>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -145,13 +145,13 @@ function GroupView() {
 
           {data.parts.length > 1 && (
             <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-              <h2 className="font-heading font-bold text-lg text-neutralText">Industries inside it</h2>
+              <h2 className="card-title">Industries inside it</h2>
               <GroupTable groups={data.parts} kind="industry" />
             </section>
           )}
 
           <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-            <h2 className="font-heading font-bold text-lg text-neutralText">Its companies</h2>
+            <h2 className="card-title">Its companies</h2>
             <p className="text-xs text-mutedText">Largest first. Click a heading to find the leaders and the laggards.</p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-xs text-left">

@@ -41,7 +41,7 @@ const ANSWER: Record<string, string> = {
 function OptionCard({ title, best, children }: { title: string; best: boolean; children: React.ReactNode }) {
   return (
     <div className={`rounded-lg border p-3 space-y-1.5 ${best ? "border-primary bg-primary/10" : "border-border bg-bg"}`}>
-      <h4 className="font-semibold text-neutralText">{title}{best && <span className="ml-2 font-normal text-positive">did best in the past</span>}</h4>
+      <h4 className="sub-title">{title}{best && <span className="ml-2 font-normal text-positive">did best in the past</span>}</h4>
       {children}
     </div>
   );
@@ -134,7 +134,7 @@ export default function StockSignalCard({ ticker }: { ticker: string }) {
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-bold text-lg text-neutralText">If you own this stock</h2>
+        <h2 className="card-title">If you own this stock</h2>
         {status && <SignalBadge action={status.action} />}
       </div>
       {!status && <p className="text-mutedText">{error ?? "Checking the trend…"}</p>}

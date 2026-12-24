@@ -31,6 +31,11 @@ export interface Issue {
 
 export const CHECK_TONE = { good: "text-positive", bad: "text-negative", neutral: "text-neutralText", unknown: "text-mutedText" };
 export const CHECK_WORD = { good: "Good", bad: "Concern", neutral: "Average", unknown: "Not known" };
+/** "9 checks: 4 good, 1 average, 0 concerns, 4 not known" */
+export const checkCount = (checks: IpoCheck[]) => {
+  const n = (status: IpoCheck["status"]) => checks.filter((c) => c.status === status).length;
+  return `${checks.length} checks: ${n("good")} good, ${n("neutral")} average, ${n("bad")} ${n("bad") === 1 ? "concern" : "concerns"}, ${n("unknown")} not known`;
+};
 export const priceBand = (band: [number, number] | null) =>
   !band ? "Not announced" : band[0] === band[1] ? `₹${band[0]}` : `₹${band[0]} to ₹${band[1]}`;
 export const ipoLink = (issue: Issue) =>

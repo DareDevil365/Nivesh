@@ -102,12 +102,12 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+          <h3 className="card-title flex items-center gap-2">
             <Users className="w-4 h-4 text-accent" />
             Shareholding Pattern
           </h3>
         </div>
-        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border text-xs text-mutedText">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-2">
             <p>{data?.message || "Shareholding pattern data is unavailable from the current data source."}</p>
@@ -144,7 +144,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
     <div className="border border-border bg-surface rounded-card overflow-hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-border">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <Users className="w-4 h-4 text-accent" />
           Shareholding Pattern
         </h3>
@@ -224,7 +224,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
         </div>
       )}
 
-      <p className="px-6 py-2 border-t border-border/50 text-2xs text-mutedText">
+      <p className="px-6 py-2 border-t border-border text-2xs text-mutedText">
         From the shareholding files the company submits to the NSE. FII = foreign funds, DII = Indian funds, insurers and banks.
       </p>
     </div>

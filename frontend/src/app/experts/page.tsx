@@ -20,7 +20,7 @@ const SHOWN = 12;
 
 const Panel = ({ title, note, children }: { title: string; note: React.ReactNode; children: React.ReactNode }) => (
   <section className="bg-surface border border-border rounded-card p-5 space-y-4 min-w-0">
-    <div><h2 className="font-heading font-bold text-lg text-neutralText">{title}</h2><p className="text-xs text-mutedText mt-0.5">{note}</p></div>
+    <div><h2 className="card-title">{title}</h2><p className="text-xs text-mutedText mt-0.5">{note}</p></div>
     {children}
   </section>
 );

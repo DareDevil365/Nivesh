@@ -18,7 +18,7 @@ export default function PhoneAlerts({ tickers }: { tickers: string[] }) {
 
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-      <h2 className="font-heading font-bold text-lg text-neutralText">Phone alerts</h2>
+      <h2 className="card-title">Phone alerts</h2>
       <p className="text-sm text-mutedText">
         Get a Telegram message after the market closes when one of your stocks gets a sell signal. The one-time setup is in the project README under &quot;Phone alerts&quot;.
       </p>

@@ -65,7 +65,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
       <div className="flex items-center justify-between border-b border-border pb-4">
         <div className="flex items-center gap-2">
           <Calculator className="w-5 h-5 text-secondary" />
-          <h3 className="font-heading font-bold text-lg text-neutralText">
+          <h3 className="card-title">
             Reverse DCF — Market Implied Growth & Scenario Matrix
           </h3>
         </div>

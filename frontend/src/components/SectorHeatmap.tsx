@@ -49,7 +49,7 @@ export default function SectorHeatmap() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Grid className="w-5 h-5 text-secondary" />
-          <h2 className="font-heading font-bold text-lg text-neutralText">
+          <h2 className="card-title">
             Sectors today
           </h2>
         </div>
@@ -82,7 +82,7 @@ export default function SectorHeatmap() {
                 {sec.stock_count} companies, worth ₹{(sec.total_market_cap / 1_000_000_000_000).toFixed(1)} lakh crore
               </div>
 
-              <div className="space-y-1 pt-2 border-t border-border/50">
+              <div className="space-y-1 pt-2 border-t border-border">
                 {sec.top_stocks.map((stk) => (
                   <Link
                     key={stk.ticker}

@@ -21,6 +21,7 @@ export interface Call {
   broker: string;
   price: number | null;
   gap_pct: number | null;
+  old?: boolean;
   published: string;
   url: string;
   source: string;
@@ -37,6 +38,7 @@ interface StockViews {
   calls: Call[];
   articles: Story[];
   missing: boolean;
+  days: number;
   views: Views | null;
   week: Views | null;
 }
@@ -47,17 +49,17 @@ const link = "font-semibold text-neutralText hover:text-positive";
 
 function ViewLines({ views }: { views: Views }) {
   return (
-    <ul className="space-y-2.5 text-sm">
+    <ul className="rows text-sm">
         {views.lines.map((l) => (
           <li key={l.text} className="text-neutralText">
             {(l.about || l.view) && (
-              <span className="block font-semibold">
+              <span className="mb-1 block text-base font-semibold">
                 {l.ticker ? <Link href={`/stock/${encodeURIComponent(l.ticker)}`} className="hover:text-positive">{l.about}</Link> : l.about}
                 {l.view && <span className={`ml-2 text-xs ${VIEW[l.view]}`}>{l.view[0].toUpperCase() + l.view.slice(1)}</span>}
               </span>
             )}
             {l.text}
-            <span className="block text-xs text-mutedText">
+            <span className="mt-1 block text-xs text-mutedText">
               Source: {l.sources.map((n, i) => <React.Fragment key={n}>{i > 0 && ", "}<a href={views.sources[n].url} target="_blank" rel="noreferrer" className="text-positive hover:underline">{views.sources[n].site}</a>{views.sources[n].published && `, ${shortDate(views.sources[n].published!)}`}</React.Fragment>)}
             </span>
           </li>
@@ -125,7 +127,7 @@ export function CallTable({ calls, company = true }: { calls: Call[]; company?: 
               <td className="py-2.5 pr-3 text-neutralText">{c.broker}</td>
               <td className={`py-2.5 pr-3 font-semibold ${TONE[c.tone]}`}>{c.rating}</td>
               <td className="py-2.5 pr-3 text-right tabular-nums text-neutralText">{rupees(c.target, 0)}</td>
-              <td className={`py-2.5 pr-3 text-right tabular-nums ${c.gap_pct === null ? "text-mutedText" : c.gap_pct < 0 ? "text-negative" : "text-positive"}`}>{c.gap_pct === null ? "—" : signed(c.gap_pct)}</td>
+              <td className={`py-2.5 pr-3 text-right tabular-nums ${c.gap_pct === null ? "text-mutedText" : c.gap_pct < 0 ? "text-negative" : "text-positive"}`}>{c.old ? "old target" : c.gap_pct === null ? "—" : signed(c.gap_pct)}</td>
               <td className="py-2.5 whitespace-nowrap text-mutedText">{shortDate(c.published)}, <a href={c.url} target="_blank" rel="noreferrer" className="text-positive hover:underline">{c.source}</a></td>
             </tr>
           ))}
@@ -137,9 +139,9 @@ export function CallTable({ calls, company = true }: { calls: Call[]; company?: 
 
 export function StoryList({ items }: { items: Story[] }) {
   return (
-    <ul className="divide-y divide-border">
+    <ul className="rows">
       {items.map((s) => (
-        <li key={s.url} className="py-3 first:pt-0 last:pb-0 space-y-1">
+        <li key={s.url} className="space-y-1">
           <a href={s.url} target="_blank" rel="noreferrer" className={`inline text-sm ${link}`}>{s.title} <ExternalLink className="inline w-3 h-3 text-mutedText" /></a>
           {s.about && <p className="text-xs leading-relaxed text-mutedText">{s.about}</p>}
           <p className="text-xs text-mutedText">{shortDate(s.published)}, {s.source}</p>
@@ -168,12 +170,13 @@ export function StockExperts({ ticker }: { ticker: string }) {
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-4">
       <div>
-        <h2 className="font-bold text-lg text-neutralText">What experts say about it</h2>
+        <h2 className="card-title">What experts say about it</h2>
         <p className="text-xs text-mutedText mt-0.5">Published opinions, not this app&apos;s signals. Brokerages say buy far more often than sell. <Link href="/experts" className="text-positive hover:underline">See how past calls did</Link>.</p>
       </div>
       {!data && <p className="text-xs text-mutedText">{error ?? "Looking for published views…"}</p>}
       {data?.missing && <p className="text-xs text-amber-400">Google News is not answering, so some views may be missing. Try again in 10 minutes.</p>}
-      {nothing && !data.missing && <p className="text-xs text-mutedText">No brokerage view was found for this company in the last 4 months. That is common for smaller companies.</p>}
+      {nothing && !data.missing && <p className="text-xs text-mutedText">No brokerage view was found for this company in the last 2 years. That is common for smaller companies.</p>}
+      {data && data.days > 120 && !nothing && (data.calls.length > 0 || data.articles.length > 0) && <p className="text-sm text-amber-300">Nothing was published in the last 4 months, so these views go back up to {data.days > 365 ? "2 years" : "1 year"}. Prices and facts may have changed a lot since.</p>}
       {data?.week && <ViewLines views={data.week} />}
       {c && (
         <p className="text-sm text-neutralText">
@@ -182,8 +185,8 @@ export function StockExperts({ ticker }: { ticker: string }) {
         </p>
       )}
       {data && data.calls.length > 0 && <CallTable calls={data.calls} company={false} />}
-      {data && data.articles.length > 0 && <div className="space-y-2"><h4 className="text-xs font-semibold text-neutralText">Articles</h4><StoryList items={data.articles} /></div>}
-      {data && <div className="border-t border-border pt-3 space-y-2"><h4 className="text-xs font-semibold text-neutralText">Their reasons</h4><ExpertReasons key={ticker} path={`/api/stocks/${encodeURIComponent(ticker)}/experts/read`} saved={data.views} what="their reasons" /></div>}
+      {data && data.articles.length > 0 && <div className="topic space-y-4"><h4 className="sub-title">Articles</h4><StoryList items={data.articles} /></div>}
+      {data && <div className="topic space-y-4"><h4 className="sub-title">Their reasons</h4><ExpertReasons key={ticker} path={`/api/stocks/${encodeURIComponent(ticker)}/experts/read`} saved={data.views} what="their reasons" /></div>}
     </section>
   );
 }
@@ -200,9 +203,9 @@ export function IpoExperts({ symbol }: { symbol: string }) {
   if (!saved) return null;
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-      <div><h2 className="font-heading font-bold text-lg text-neutralText">What brokerages say about this IPO</h2><p className="text-xs text-mutedText mt-0.5">Who says subscribe or avoid, and why. These are their opinions, separate from the checks on this page.</p></div>
+      <div><h2 className="card-title">What brokerages say about this IPO</h2><p className="text-xs text-mutedText mt-0.5">Who says subscribe or avoid, and why. These are their opinions, separate from the checks on this page.</p></div>
       <ExpertReasons path={`/api/ipos/${encodeURIComponent(symbol)}/experts/read`} saved={saved.views} what="their views" />
-      {saved.articles.length > 0 && <div className="space-y-2 border-t border-border pt-3"><h3 className="text-sm font-semibold text-neutralText">Reviews and articles</h3><StoryList items={saved.articles} /></div>}
+      {saved.articles.length > 0 && <div className="topic space-y-4"><h3 className="sub-title">Reviews and articles</h3><StoryList items={saved.articles} /></div>}
     </section>
   );
 }

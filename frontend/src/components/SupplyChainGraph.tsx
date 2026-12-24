@@ -84,9 +84,9 @@ export default function SupplyChainGraph({ ticker }: { ticker: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         {COLUMNS.map(([key, title, empty]) => (
           <section key={key} className="bg-bg border border-border rounded-lg p-4 space-y-3">
-            <h3 className="font-heading font-bold text-sm text-neutralText">{title}</h3>
+            <h3 className="sub-title">{title}</h3>
             {data[key].length === 0 && <p className="text-xs text-mutedText">{empty}</p>}
-            <ul className="space-y-3">
+            <ul className="rows">
               {data[key].map((item) => (
                 <li key={item.name} className="text-xs space-y-0.5">
                   {item.ticker ? (

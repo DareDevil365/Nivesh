@@ -80,7 +80,7 @@ export default function FinancialsBarChart({ ticker }: { ticker: string }) {
 
   if (!chartData.length) {
     return (
-      <div className="flex items-center gap-2 p-3 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+      <div className="flex items-center gap-2 p-3 bg-bg rounded-lg border border-border text-xs text-mutedText">
         <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
         Financial chart unavailable — historical data not accessible from exchange provider.
       </div>
@@ -90,7 +90,7 @@ export default function FinancialsBarChart({ ticker }: { ticker: string }) {
   return (
     <div className="space-y-2 pb-2">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold text-neutralText flex items-center gap-1.5">
+        <h4 className="sub-title flex items-center gap-1.5">
           <BarChart2 className="w-3.5 h-3.5 text-accent" />
           Revenue &amp; Net Profit — Annual Trend
         </h4>

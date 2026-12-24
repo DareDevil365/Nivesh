@@ -83,7 +83,7 @@ export default function PortfolioPage() {
       {error && <div role="alert" className="border border-amber-500/30 bg-amber-500/10 text-amber-300 rounded-card p-4 text-sm">{error}</div>}
 
       <section className="bg-surface border border-border rounded-card p-5 space-y-4">
-        <h2 className="font-heading font-bold text-lg text-neutralText">Add a stock</h2>
+        <h2 className="card-title">Add a stock</h2>
         {!ticker ? (
           <StockSearchInput placeholder="Search any NSE stock…" buttonText="Choose" onSelectTicker={setTicker} />
         ) : (
@@ -111,7 +111,7 @@ export default function PortfolioPage() {
       {rows.length > 0 && (
         <section className="bg-surface border border-border rounded-card p-5 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="font-heading font-bold text-lg text-neutralText">
+            <h2 className="card-title">
               {selling > 0 ? `${selling} ${selling === 1 ? "holding has" : "holdings have"} a sell signal` : "No sell signals"}
             </h2>
             {priced.length > 0 && (
@@ -168,7 +168,7 @@ export default function PortfolioPage() {
 
       {filings.length > 0 && (
         <section className="bg-surface border border-border rounded-card p-5">
-          <h2 className="font-heading font-bold text-lg text-neutralText">New announcements from your companies</h2>
+          <h2 className="card-title">New announcements from your companies</h2>
           <p className="text-xs text-mutedText">Filed with the NSE in the last two days.</p>
           <FilingsList filings={filings} showCompany />
         </section>

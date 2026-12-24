@@ -42,7 +42,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
   if (fcfPerShare === null) {
     return (
       <div className="bg-surface border border-border rounded-card p-6 space-y-2">
-        <h3 className="font-heading font-bold text-lg text-neutralText">2-Stage DCF Valuation Model ({ticker})</h3>
+        <h3 className="card-title">2-Stage DCF Valuation Model ({ticker})</h3>
         <p className="text-sm text-mutedText">{note}</p>
       </div>
     );
@@ -78,7 +78,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
       <div className="flex items-center justify-between border-b border-border pb-4">
         <div className="flex items-center gap-2">
           <Calculator className="w-5 h-5 text-secondary" />
-          <h3 className="font-heading font-bold text-lg text-neutralText">
+          <h3 className="card-title">
             Interactive 2-Stage DCF Valuation Model ({ticker})
           </h3>
         </div>
@@ -163,7 +163,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
             {isUndervalued ? `Trading at ${discountPct}% Discount (Undervalued)` : `Trading at ${Math.abs(discountPct)}% Premium (Overvalued)`}
           </div>
 
-          <div className="w-full grid grid-cols-2 gap-2 text-2xs pt-2 border-t border-border/50 text-left">
+          <div className="w-full grid grid-cols-2 gap-2 text-2xs pt-2 border-t border-border text-left">
             <div>
               <span className="text-mutedText block">Current Price:</span>
               <span className="font-semibold text-neutralText">₹{currentPrice.toLocaleString("en-IN")}</span>

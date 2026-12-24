@@ -8,6 +8,8 @@
  * - In development: the same route forwards /api/* -> http://127.0.0.1:8000/api/*
  */
 
+import { track } from "@/lib/progress";
+
 function getApiBase(): string {
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
@@ -37,8 +39,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 export const api = {
   get: async <T = any>(path: string): Promise<T> => {
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const response = await fetch(`${API_BASE}${cleanPath}`);
-    return handleResponse<T>(response);
+    return track(cleanPath, fetch(`${API_BASE}${cleanPath}`).then((response) => handleResponse<T>(response)));
   },
 
   post: async <T = any>(path: string, body?: any): Promise<T> => {

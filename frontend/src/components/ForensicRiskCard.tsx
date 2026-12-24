@@ -79,7 +79,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
     return (
       <div className="border border-border bg-surface rounded-card p-8 text-center space-y-3">
         <ShieldAlert className="w-8 h-8 text-amber-400 mx-auto" />
-        <h3 className="font-heading font-semibold text-base text-neutralText">Forensic Data Unavailable</h3>
+        <h3 className="card-title">Forensic Data Unavailable</h3>
         <p className="text-xs text-mutedText max-w-sm mx-auto leading-relaxed">
           Forensic accounting scores require balance sheet and income statement data.
           This stock may have insufficient financial history available from the exchange provider.
@@ -99,7 +99,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-secondary" />
-          <h3 className="font-heading font-semibold text-base text-neutralText">
+          <h3 className="card-title">
             Forensic Accounting & Solvency Risk Engine
           </h3>
         </div>

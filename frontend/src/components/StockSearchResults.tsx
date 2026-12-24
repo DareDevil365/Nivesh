@@ -17,7 +17,7 @@ export default function StockSearchResults({ search, keepSymbol }: Props) {
           aria-selected={index === search.selected}
           onClick={() => search.pick(stock, keepSymbol ? stock.symbol : "")}
           onMouseEnter={() => search.setSelected(index)}
-          className={`w-full px-3 py-2.5 text-left border-b border-border/50 last:border-0 ${index === search.selected ? "bg-primary/20" : ""}`}
+          className={`w-full px-3 py-2.5 text-left border-b border-border last:border-0 ${index === search.selected ? "bg-primary/20" : ""}`}
         >
           <span className="block truncate text-sm font-semibold text-neutralText">{stock.name}</span>
           <span className="block truncate text-xs text-mutedText">

@@ -14,14 +14,18 @@ from services.data_fetcher import normalize_ticker
 from services.gemini_json import ask_json
 from services.report_reader import as_prompt, plain, quoted_page, read_pages, saved_or_started, tidy, to_number
 
-SUMMARY, FOLLOW_UP, READ = "call_summary_v2", "call_follow_up_v2", "call_read_v2"
+SUMMARY, FOLLOW_UP, READ, QUESTIONS = "call_summary_v2", "call_follow_up_v2", "call_read_v2", "call_questions_v1"
 TRANSCRIPT = re.compile(r"\btranscripts?\b", re.I)
+RECORDING = re.compile(r"\brecording|\baudio\b", re.I)
+PRESENTATION = re.compile(r"\bpresentation\b", re.I)
 RESULTS_CALL = re.compile(r"\bearnings|\bresults?\b|\bQ[1-4]\b|\bquarter", re.I)
 OTHER_MEETING = re.compile(r"annual general meeting|\bAGM\b|extra-?ordinary general meeting|postal ballot", re.I)
 LABEL = re.compile(r"\b((?:[A-Z][\w.’'-]*\s){0,4}[A-Z][\w.’'-]*)\s?:")
 YEAR, SPREAD, NEWEST_AGE = 365, 75, 200  # days
 LATER_CALLS = 4
 ITEMS = 6
+MAX_QUESTIONS = 10
+PAST_CALLS = 24
 STEP, PARTS = 900, 14  # characters in a passage, and passages for each target
 FULL_YEAR = re.compile(r"\b(?:full|for the|entire|financial|whole) year\b|\bFY\s?['’]?\d\d", re.I)
 AHEAD = re.compile(r"\b(?:expect\w*|target\w*|guid(?:e|ed|ing|ance)|aim\w*|plan(?:s|ning)?|looking at|will be|should|confident)\b", re.I)
@@ -38,11 +42,34 @@ RULES = (
 )
 
 
-def list_calls(rows: List[Dict[str, Any]]) -> List[Call]:
-    """Transcripts filed with the exchange, newest first."""
-    calls = [{"filed": nse_client.parse_date(r.get("an_dt")), "url": r.get("attchmntFile") or ""} for r in rows if TRANSCRIPT.search(r.get("attchmntText") or "")]
+def list_files(rows: List[Dict[str, Any]], kind: re.Pattern) -> List[Call]:
+    """PDFs of one kind filed with the exchange, newest first."""
+    calls = [{"filed": nse_client.parse_date(r.get("an_dt")), "url": r.get("attchmntFile") or ""} for r in rows if kind.search(f"{r.get('desc') or ''} {r.get('attchmntText') or ''}")]
     calls = [c for c in calls if c["filed"] and c["url"].lower().startswith("https://") and c["url"].lower().endswith(".pdf")]
     return sorted(calls, key=lambda c: c["filed"], reverse=True)
+
+
+def list_calls(rows: List[Dict[str, Any]]) -> List[Call]:
+    return list_files(rows, TRANSCRIPT)
+
+
+def call_history(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every transcript with the recording and slides filed around it, and recordings whose transcript is not out yet."""
+    recordings = [c for c in list_files(rows, RECORDING) if not any(c["url"] == t["url"] for t in list_calls(rows))]
+    slides, used, history = list_files(rows, PRESENTATION), set(), []
+
+    def nearest(files: List[Call], call: Call) -> Optional[str]:
+        near = [f for f in files if f["url"] not in used and -3 <= (_day(call) - _day(f)).days <= 21]
+        if not near:
+            return None
+        best = min(near, key=lambda f: abs((_day(call) - _day(f)).days))
+        used.add(best["url"])
+        return best["url"]
+
+    for call in list_calls(rows):
+        history.append({"filed": call["filed"], "transcript": call["url"], "recording": nearest(recordings, call), "presentation": nearest(slides, call)})
+    history += [{"filed": r["filed"], "transcript": None, "recording": r["url"], "presentation": nearest(slides, r)} for r in recordings if r["url"] not in used]
+    return sorted(history, key=lambda h: h["filed"], reverse=True)[:PAST_CALLS]
 
 
 def _day(call: Call) -> date:
@@ -163,12 +190,12 @@ def with_number(item: Dict[str, Any], low: Optional[float], high: Optional[float
     return {**item, "text": f"{item['text'].rstrip('.')} ({figure}{'' if unit == '%' else ' '}{unit})."}
 
 
-def checked(item: Any, pages: List[str], management: List[str]) -> Optional[Dict[str, Any]]:
+def checked(item: Any, pages: List[str], management: List[str], whole_page: bool = False) -> Optional[Dict[str, Any]]:
     if not isinstance(item, dict):
         return None
     text, quote = tidy(item.get("text"), 300).replace('"', ""), tidy(item.get("quote"))
     page = find_quote(quote, item.get("page"), pages)
-    if not page or not text or speaker_before(quote, page, pages, management) is False or not numbers_agree(text, quote, page, pages):
+    if not page or not text or speaker_before(quote, page, pages, management) is False or not numbers_agree(text, pages[page - 1] if whole_page else quote, page, pages):
         return None
     return {"text": text[0].upper() + text[1:], "quote": quote, "page": page}
 
@@ -253,6 +280,60 @@ def summarise(company: str, call: Call) -> Dict[str, Any]:
     return result
 
 
+def checked_question(raw: Any, pages: List[str], management: List[str]) -> Optional[Dict[str, Any]]:
+    """A question asked by someone outside the company, and the answer management gave soon after it."""
+    if not isinstance(raw, dict):
+        return None
+    quote, text = tidy(raw.get("question_quote")), tidy(raw.get("question"), 300)
+    asked = find_quote(quote, raw.get("question_page"), pages)
+    answer = checked({"text": raw.get("answer"), "quote": raw.get("answer_quote"), "page": raw.get("answer_page")}, pages, management, whole_page=True)  # an answer runs over several sentences
+    if not asked or not text or not answer or not 0 <= answer["page"] - asked <= 4:
+        return None
+    if speaker_before(quote, asked, pages, management) is True or not numbers_agree(text, quote, asked, pages):
+        return None
+    whole = plain(" ".join(pages))
+    said_by = [tidy(raw.get(k), 60) for k in ("asker", "firm")]
+    return {"question": text, "question_quote": quote, "question_page": asked, "answer": answer,
+            "asker": ", ".join(n for n in said_by if len(plain(n)) > 2 and plain(n) in whole) or None}
+
+
+def read_questions(company: str, call: Call) -> Dict[str, Any]:
+    pages = list(_pages(call["url"]))
+    answer = ask_json(
+        f"Below is the transcript of a call of {company} with investors. {RULES}"
+        f"List up to {MAX_QUESTIONS} of the most useful questions that investors and analysts asked, each with the answer management gave, in the order asked. "
+        "Prefer questions about sales, profit, margins, debt, problems and plans. If management did not really answer, say so plainly in the answer.\n"
+        'Return JSON: {"management": ["names of the company\'s speakers as printed"], "questions": [{"asker": "name as printed", "firm": "their firm as printed, or null", '
+        '"question": "what was asked, under 30 words", "question_quote": "8 to 40 words copied exactly from the person asking", "question_page": number, '
+        '"answer": "what management replied, under 50 words", "answer_quote": "8 to 40 words copied exactly from management", "answer_page": number}]}\n\n'
+        + as_prompt(list(enumerate(pages, 1))), timeout=120, list_key="questions")
+    who, listed = names(answer), answer.get("questions")
+    found = [q for q in (checked_question(raw, pages, who) for raw in (listed if isinstance(listed, list) else [])[:MAX_QUESTIONS]) if q]
+    if not found:
+        raise ValueError("No question could be matched to the transcript. Some calls have no questions. Open the transcript to check.")
+    return {"questions": found}
+
+
+def read_call(ticker: str, filed: str) -> Dict[str, Any]:
+    """The summary and the questions of one call from the company's own list, so a caller can never supply an address."""
+    ticker = normalize_ticker(ticker)
+    call = next((c for c in list_calls(nse_client.get_announcements(ticker)) if c["filed"] == filed), None)
+    if not call:
+        raise ValueError("That call was not found.")
+    company = nse_client.get_all_stocks().get(ticker, {}).get("name", ticker)
+    return {"summary": saved_or_started(SUMMARY, call["url"], call["url"], lambda: {"call": call, **summarise(company, call)}),
+            "questions": saved_or_started(QUESTIONS, call["url"], call["url"], lambda: {"call": call, **read_questions(company, call)})}
+
+
+def get_documents(ticker: str) -> Dict[str, Any]:
+    """What the company filed, by kind: annual reports, credit ratings and slides for investors."""
+    rows = nse_client.get_announcements(ticker)
+    reports = [{"title": f"{r.get('fromYr')}-{str(r.get('toYr'))[-2:]}", "url": r["fileName"]} for r in nse_client.get_annual_reports(ticker) if str(r.get("fileName") or "").startswith("https://")]
+    ratings = list_files([r for r in rows if re.search(r"credit rating", f"{r.get('desc')} {r.get('attchmntText')}", re.I)], re.compile(""))
+    return {"ticker": ticker, "annual_reports": sorted({r["url"]: r for r in reports}.values(), key=lambda r: r["title"], reverse=True)[:15],
+            "credit_ratings": ratings[:15], "presentations": list_files(rows, PRESENTATION)[:15]}
+
+
 def join_calls(calls: List[Tuple[Call, List[str]]]) -> Tuple[List[str], List[Tuple[Call, int]]]:
     """Several transcripts as one run of pages, and for each page the call and page it came from."""
     pages = [text for _, texts in calls for text in texts]
@@ -331,10 +412,11 @@ def follow_up(company: str, old: Call, later: List[Call]) -> Dict[str, Any]:
 
 def get_calls(ticker: str) -> Dict[str, Any]:
     ticker = normalize_ticker(ticker)
-    calls = list_calls(nse_client.get_announcements(ticker))
+    rows = nse_client.get_announcements(ticker)
+    calls, history = list_calls(rows), call_history(rows)
     recent = [c for c in calls if _day(c) >= date.today() - timedelta(days=NEWEST_AGE)]
     if not recent:
-        return {"ticker": ticker, "summary": {"status": "unavailable", "message": "This company has not filed a call transcript with the NSE in the last six months. Many smaller companies do not hold results calls."}, "then": None}
+        return {"ticker": ticker, "summary": {"status": "unavailable", "message": "This company has not filed a call transcript with the NSE in the last six months. Many smaller companies do not hold results calls."}, "then": None, "history": history}
     company = nse_client.get_all_stocks().get(ticker, {}).get("name", ticker)
 
     def newest() -> Dict[str, Any]:
@@ -353,4 +435,4 @@ def get_calls(ticker: str) -> Dict[str, Any]:
         later = [c for c in later if c is latest or (_day(c) - _day(old)).days > 45][:LATER_CALLS + 1]
         return {"call": old, **follow_up(company, old, later)}
 
-    return {"ticker": ticker, "summary": saved_or_started(SUMMARY, ticker, recent[0]["url"], newest), "then": saved_or_started(FOLLOW_UP, ticker, recent[0]["url"], then)}
+    return {"ticker": ticker, "history": history, "summary": saved_or_started(SUMMARY, ticker, recent[0]["url"], newest), "then": saved_or_started(FOLLOW_UP, ticker, recent[0]["url"], then)}

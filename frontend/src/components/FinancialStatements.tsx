@@ -95,11 +95,11 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
   if (unavailable) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <FileSpreadsheet className="w-4 h-4 text-accent" />
           Financial Statements
         </h3>
-        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border text-xs text-mutedText">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <span>{data?.message || "Financial statement data is not available for this stock from the current data source."}</span>
         </div>
@@ -120,7 +120,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
     <div className="border border-border bg-surface rounded-card overflow-hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-b border-border">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <FileSpreadsheet className="w-4 h-4 text-accent" />
           Financial Statements
           <span className="text-xs text-mutedText font-normal ml-1">
@@ -171,7 +171,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
                 <th className="p-3 text-right text-mutedText whitespace-nowrap">3yr Trend</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/40">
+            <tbody className="divide-y divide-border">
               {currentRows.map((row, idx) => {
                 const isHighlight = HIGHLIGHT.has(row.metric);
                 const firstNonNull = row.values.find((v) => v !== null);
@@ -190,8 +190,8 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
                     <td
                       className={`p-3 sticky left-0 z-10 ${
                         isHighlight
-                          ? "font-semibold text-neutralText bg-surface border-r border-border/40"
-                          : "font-medium text-mutedText bg-surface border-r border-border/40"
+                          ? "font-semibold text-neutralText bg-surface border-r border-border"
+                          : "font-medium text-mutedText bg-surface border-r border-border"
                       }`}
                     >
                       {row.metric}
@@ -239,7 +239,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
         </div>
       )}
 
-      <div className="px-6 py-3 border-t border-border/50 text-2xs text-mutedText">
+      <div className="px-6 py-3 border-t border-border text-2xs text-mutedText">
         All figures in ₹ Crores. Consolidated financial statements. YoY badge shown for key rows.
       </div>
     </div>

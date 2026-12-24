@@ -16,7 +16,7 @@ from services.cache_manager import cache_manager
 from services.data_fetcher import get_inr_rates, normalize_ticker
 from services.forensic_engine import FINANCIAL_SECTORS
 from services.market_table import get_market_table
-from services.verdict import MAX_PEERS, MIN_PEERS, load_valuation, past_is_comparable, yearly_growth
+from services.verdict import MAX_PEERS, MIN_PEERS, load_valuation, past_is_comparable, profit_trouble, yearly_growth
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +62,15 @@ def value_side(p: Dict[str, Any], years: List[Dict[str, Any]], valuation: Dict[s
     if growth is None:
         past = yearly_growth(years, "net_income")
         growth, basis = (past["pct"], f"it managed over the last {past['years']} years") if past else (None, "")
-    no_profit = "It has no yearly profit to compare the price with."
+    trouble = profit_trouble(p.get("pe"), years)
+    eps, last = p.get("eps"), next((y["net_income"] for y in years if y.get("net_income") is not None), None)
+    no_profit = "It has no profit to compare the price with."
+    if eps is not None and eps < 0:
+        no_profit = f"It lost ₹{-eps:.1f} a share over the last 12 months, so there is no profit to compare the price with." + (" It did make a profit in its last full year." if last and last > 0 else "")
     checks = [
         check("Price to profit, against its sector", pe, middle("pe"), False, "{:.1f}", f"P/E compared with the middle of the {len(peers)} largest others in its sector.", no_profit if pe is None else "Too few similar companies to compare with."),
         check("Price to net worth, against its sector", p.get("pb"), middle("pb"), False, "{:.1f}", "P/B compared with the middle of the same companies.", "The net worth figures are missing."),
-        check("Price to profit, against its own past", None if split[0] else pe_band.get("current"), pe_band.get("median"), False, "{:.1f}", f"P/E compared with its own usual level over {pe_band.get('years')} years.", changed if split[0] else "Not enough profitable years to know its usual level."),
+        check("Price to profit, against its own past", None if split[0] or trouble else pe_band.get("current"), pe_band.get("median"), False, "{:.1f}", f"P/E compared with its own usual level over {pe_band.get('years')} years.", f"{trouble}, so this figure would mislead." if trouble else changed if split[0] else "Not enough profitable years to know its usual level."),
         check("Price to net worth, against its own past", None if split[1] else pb_band.get("current"), pb_band.get("median"), False, "{:.1f}", f"P/B compared with its own usual level over {pb_band.get('years')} years.", changed if split[1] else "Not enough yearly figures to know its usual level."),
         check("Price for the growth (PEG)", _ratio(pe, growth), 1.0, False, "{:.1f}", f"P/E divided by the {growth or 0:.0f}% profit growth {basis}. 1 or less is usually seen as good value.",
               no_profit if pe is None else "There is no growth figure to use."),

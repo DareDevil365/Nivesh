@@ -63,7 +63,7 @@ export default function ValuationBandsChart({ ticker }: { ticker: string }) {
     <div className="border border-border bg-surface rounded-card p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+          <h3 className="card-title flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-accent" />
             {bands ? `${bands.years}-Year ` : ""}Historical Valuation Bands
           </h3>

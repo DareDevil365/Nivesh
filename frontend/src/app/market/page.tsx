@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { errorText, rupees, shortDate } from "@/lib/research";
 import { Change } from "@/components/WhyMovingCard";
+import { BigInvestors, ForeignMoney } from "@/components/BigMoney";
 import GroupTable, { Group, GroupKind } from "@/components/GroupTable";
 
 interface Index { name: string; last: number; day: number | null; month: number | null; year: number | null; pe: number | null }
@@ -25,7 +26,7 @@ const KINDS: [GroupKind, string][] = [["sector", "Sectors"], ["industry", "Indus
 const stock = (ticker: string) => `/stock/${encodeURIComponent(ticker)}`;
 const Panel = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
   <section className="bg-surface border border-border rounded-card p-5 space-y-3 min-w-0">
-    <div><h2 className="font-heading font-bold text-lg text-neutralText">{title}</h2>{note && <p className="text-xs text-mutedText mt-0.5">{note}</p>}</div>
+    <div><h2 className="card-title">{title}</h2>{note && <p className="text-xs text-mutedText mt-0.5">{note}</p>}</div>
     {children}
   </section>
 );
@@ -100,6 +101,9 @@ export default function MarketPage() {
         {!groups && !groupError && <p className="text-sm text-mutedText">Loading…</p>}
         {groups && <GroupTable groups={groups} kind={kind} />}
       </Panel>
+
+      <ForeignMoney />
+      <BigInvestors />
 
       {data && (
         <>

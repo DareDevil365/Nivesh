@@ -49,7 +49,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = ({
   return (
     <div className="w-full h-[320px] bg-surface border border-border rounded-card p-4">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
+        <h4 className="sub-title flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-positive inline-block" />
           Strategy Portfolio Performance vs Buy & Hold Benchmark
         </h4>

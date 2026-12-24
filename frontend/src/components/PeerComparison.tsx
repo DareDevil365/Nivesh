@@ -82,7 +82,7 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
     <div className="border border-border bg-surface rounded-card p-6 space-y-4">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
-          <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+          <h3 className="card-title flex items-center gap-2">
             <Layers className="w-4 h-4 text-accent" />
             Similar companies
           </h3>
@@ -134,7 +134,7 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/50">
+          <tbody className="divide-y divide-border">
             {sortedPeers.map((p) => {
               const isCurrent = p.ticker === currentTicker;
               return (

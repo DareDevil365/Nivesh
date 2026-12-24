@@ -13,7 +13,7 @@ from services.data_fetcher import (
 )
 from services.quarterly import get_quarterly_results
 from services.shareholding import get_shareholding
-from services.earnings_calls import get_calls
+from services.earnings_calls import get_calls, read_call
 from services.supply_chain import get_supply_chain
 from services.indicators import compute_indicators_df
 from services.screener_engine import get_peers
@@ -228,6 +228,15 @@ def get_company_calls_endpoint(ticker: str):
     """The newest results call in short, and what became of the targets set a year before."""
     try:
         return get_calls(ticker)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+
+
+@router.get("/{ticker}/calls/one")
+def get_one_call_endpoint(ticker: str, filed: str):
+    """The summary of any past call, and the questions investors asked in it."""
+    try:
+        return read_call(ticker, filed)
     except ValueError as error:
         raise HTTPException(status_code=503, detail=str(error))
 

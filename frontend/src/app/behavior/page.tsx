@@ -163,7 +163,7 @@ export default function BehaviorPage() {
       {/* CSV Upload & Dropzone Card */}
       <div className="border border-border bg-surface rounded-card p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <h3 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
+          <h3 className="sub-title flex items-center gap-2">
             <Upload className="w-4 h-4 text-purple-400" />
             Upload Broker Trade CSV File
           </h3>
@@ -220,7 +220,7 @@ export default function BehaviorPage() {
             <span className="text-xs font-semibold text-neutralText block">
               {parsedTrades.length} completed trade{parsedTrades.length === 1 ? "" : "s"} found{parsedTrades.length > 5 ? " (first 5 shown)" : ""}:
             </span>
-            <div className="max-h-36 overflow-y-auto border border-border rounded-lg bg-bg p-2 divide-y divide-border/40 text-xs font-mono text-mutedText">
+            <div className="max-h-36 overflow-y-auto border border-border rounded-lg bg-bg p-2 divide-y divide-border text-xs font-mono text-mutedText">
               {parsedTrades.slice(0, 5).map((t, idx) => (
                 <div key={idx} className="py-1 flex justify-between">
                   <span>{t.ticker}</span>
@@ -259,7 +259,7 @@ export default function BehaviorPage() {
           {/* AI Psychology Advice Panel */}
           <div className="border border-purple-500/30 bg-purple-950/20 rounded-card p-6 space-y-3 relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <h3 className="font-heading font-bold text-base text-purple-300 flex items-center gap-2">
+              <h3 className="sub-title text-purple-300 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
                 {report.ai_generated ? "What stands out (written by AI)" : "What stands out"}
               </h3>
@@ -375,7 +375,7 @@ export default function BehaviorPage() {
 
           {/* Diagnostic Flags List */}
           <div className="border border-border bg-surface rounded-card p-6 space-y-3">
-            <h4 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
+            <h4 className="sub-title flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-accent" />
               Behavioral Diagnostic Summary Flags
             </h4>
@@ -383,7 +383,7 @@ export default function BehaviorPage() {
               {report.flags.map((flag, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-lg bg-bg border border-border/50 text-xs text-neutralText flex items-start gap-2.5"
+                  className="p-3 rounded-lg bg-bg border border-border text-xs text-neutralText flex items-start gap-2.5"
                 >
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span>{flag}</span>

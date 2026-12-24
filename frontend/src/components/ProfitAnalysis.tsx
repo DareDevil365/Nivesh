@@ -66,7 +66,7 @@ export default function ProfitAnalysis({ ticker }: { ticker: string }) {
   const { ac } = data;
   return (
     <section className="space-y-5">
-      <h3 className="font-heading font-bold text-base text-neutralText">Profit analysis</h3>
+      <h3 className="card-title">Profit analysis</h3>
       {data.growth && (data.growth.revenue !== null || data.growth.net_income !== null) && (
         <p className="text-sm text-neutralText">
           Over {data.growth.years} years
@@ -78,7 +78,7 @@ export default function ProfitAnalysis({ ticker }: { ticker: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {latest.per_100 && (
           <div className="bg-bg border border-border rounded-lg p-4 space-y-2 text-xs">
-            <h4 className="font-semibold text-neutralText">Where ₹100 of sales went, year to {shortDate(latest.date)}</h4>
+            <h4 className="sub-title">Where ₹100 of sales went, year to {shortDate(latest.date)}</h4>
             {COSTS.map(([key, label]) => (
               <p key={key} className="flex justify-between"><span className="text-mutedText">{label}</span><span className="tabular-nums text-neutralText">₹{latest.per_100![key]}</span></p>
             ))}
@@ -87,7 +87,7 @@ export default function ProfitAnalysis({ ticker }: { ticker: string }) {
         )}
         {data.change && (
           <div className="bg-bg border border-border rounded-lg p-4 space-y-2 text-xs">
-            <h4 className="font-semibold text-neutralText">Why profit changed from the year before</h4>
+            <h4 className="sub-title">Why profit changed from the year before</h4>
             {data.change.map((c) => (
               <p key={c.label} className="flex justify-between"><span className="text-mutedText">{c.label}</span><span className={`tabular-nums ${c.amount < 0 ? "text-negative" : "text-positive"}`}>{c.amount > 0 && "+"}{crore(c.amount)}</span></p>
             ))}

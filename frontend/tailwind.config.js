@@ -17,7 +17,7 @@ module.exports = {
         negative: "#E74C3C",
         neutralText: "#E6EDEA",
         mutedText: "#8FA096",
-        border: "#223028",
+        border: "#34463D", // light enough to be seen on cards
       },
       fontFamily: {
         sans: ["var(--font-text)", "system-ui", "sans-serif"],

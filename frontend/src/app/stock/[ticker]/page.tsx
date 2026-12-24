@@ -5,10 +5,14 @@ import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import SnowflakeCard, { Snowflake } from "@/components/SnowflakeCard";
 import ProfitAnalysis from "@/components/ProfitAnalysis";
+import BigHolders from "@/components/BigHolders";
+import IndustryView from "@/components/IndustryView";
+import LoadingMark from "@/components/LoadingMark";
 import { StockExperts } from "@/components/ExpertViews";
 import WhyMovingCard from "@/components/WhyMovingCard";
 import StockChart from "@/components/StockChart";
 import DCFCalculator from "@/components/DCFCalculator";
+import { CompanyDocuments } from "@/components/CompanyDocuments";
 import { ResultsCalls } from "@/components/ResultsCalls";
 import ResearchDigestCard from "@/components/ResearchDigestCard";
 import { FinancialStatements } from "@/components/FinancialStatements";
@@ -80,9 +84,10 @@ function Figure({ label, value, note }: { label: string; value: string | null; n
 
 const GROUPS = [
   { label: "Overview", tabs: [["overview", "Overview"]] },
-  { label: "News", tabs: [["news", "News and filings"], ["calls", "Results calls"], ["research", "Research digest"]] },
+  { label: "News", tabs: [["news", "News and filings"], ["calls", "Investor calls"], ["documents", "Documents"], ["research", "Research digest"]] },
   { label: "Financials", tabs: [["financials", "Yearly accounts"], ["quarterly", "Quarterly"], ["balance-sheet", "Balance sheet"], ["ratios", "Key ratios"]] },
   { label: "Valuation", tabs: [["valuation", "Fair value"], ["growth", "Growth and forecasts"], ["peers", "Peers"]] },
+  { label: "Industry", tabs: [["industry", "Industry"]] },
   { label: "Business", tabs: [["supply-chain", "Supply chain"], ["shareholding", "Owners and insiders"], ["forensic", "Accounting risk"]] },
 ];
 const PANEL = "bg-surface border border-border rounded-card p-4 md:p-5";
@@ -278,6 +283,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
 
   return (
     <div className="space-y-6">
+      <LoadingMark ticker={ticker} />
       <header className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="space-y-1 min-w-0">
@@ -350,7 +356,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
             <Figure label="Owned by promoters" value={percent(f.promoter_holding)} />
           </dl>
           <section className="bg-surface border border-border rounded-card p-5 space-y-4">
-            <h2 className="font-bold text-lg text-neutralText">Price</h2>
+            <h2 className="card-title">Price</h2>
             <StockChart ticker={company.ticker} />
           </section>
           <VerdictCard ticker={company.ticker} />
@@ -365,7 +371,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {flags.map(([title, items]) => (
                   <div key={title} className="space-y-2">
-                    <h3 className="font-semibold text-neutralText">{title}</h3>
+                    <h3 className="sub-title">{title}</h3>
                     {items.length === 0 ? <p className="text-mutedText">None found.</p> : <ul className="list-disc pl-5 space-y-1 text-neutralText">{items.map((x) => <li key={x.text}>{x.text}</li>)}</ul>}
                   </div>
                 ))}
@@ -401,12 +407,15 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
             </div>
           )}
 
+          {activeTab === "industry" && <IndustryView ticker={company.ticker} name={company.name} />}
+
           {activeTab === "supply-chain" && <div className={PANEL}><SupplyChainGraph ticker={company.ticker} /></div>}
 
           {activeTab === "forensic" && <ForensicRiskCard ticker={company.ticker} />}
 
-          {activeTab === "shareholding" && <div className="space-y-6"><InsiderTrades ticker={company.ticker} /><ShareholdingChart ticker={company.ticker} /></div>}
+          {activeTab === "shareholding" && <div className="space-y-6"><BigHolders ticker={company.ticker} /><InsiderTrades ticker={company.ticker} /><ShareholdingChart ticker={company.ticker} /></div>}
 
+          {activeTab === "documents" && <CompanyDocuments ticker={company.ticker} />}
           {activeTab === "calls" && <ResultsCalls ticker={company.ticker} />}
           {activeTab === "research" && <ResearchDigestCard ticker={company.ticker} />}
         </div>

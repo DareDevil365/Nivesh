@@ -5,7 +5,7 @@ from typing import List, Optional
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 
-from services import balance_sheet, expert_views, filings, ipo_research, ipo_service, nse_client
+from services import balance_sheet, expert_views, fair_ideas, filings, ipo_research, ipo_service, nse_client
 from services.ac_client import compare, cross_check
 from services.data_fetcher import get_annual_statements, get_company_profile, get_inr_rates, normalize_ticker
 from services.profit_analysis import get_profit_analysis
@@ -41,6 +41,11 @@ def _symbols(tickers: str) -> List[str]:
 @router.get("/signals/ideas")
 def ideas():
     return _run(get_ideas)
+
+
+@router.get("/signals/fair-ideas")
+def fair():
+    return _run(fair_ideas.get_fair_ideas)
 
 
 @router.get("/signals/status")

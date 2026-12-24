@@ -5,6 +5,7 @@ import Link from "next/link";
 import { InsiderBuying } from "@/components/InsiderTrades";
 import { api } from "@/lib/api";
 import { errorText, Filing, rupees, shortDate, signed } from "@/lib/research";
+import FairIdeas from "@/components/FairIdeas";
 import FilingsList from "@/components/FilingsList";
 import { FundamentalsBadge, Verdict, ValuationBadge } from "@/components/VerdictCard";
 
@@ -110,15 +111,27 @@ export default function IdeasPage() {
   }, []);
 
   const record = data?.track_record;
+  const [list, setList] = useState<"trend" | "fair">("trend");
 
   return (
     <div className="space-y-6">
       <header className="space-y-2 max-w-3xl">
         <h1 className="font-heading font-bold text-2xl md:text-3xl text-neutralText">Stock ideas</h1>
         <p className="text-sm text-mutedText">
-          Every NSE stock, ranked by how strong and steady its price trend is. Use this list as a starting point for research, not as a list of what to buy.
+          Two ways to find shares worth studying. Neither is a list of what to buy.
         </p>
       </header>
+
+      <div role="tablist" aria-label="Lists" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {([["trend", "Rising prices", "Tested on 16 years of prices. Ignores whether a share is expensive, so many here are."], ["fair", "Good business, fair price", "Looks at profit, growth, debt and price. Not tested on the past yet."]] as const).map(([id, title, note]) => (
+          <button key={id} role="tab" aria-selected={list === id} onClick={() => setList(id)} className={`rounded-card border p-4 text-left ${list === id ? "border-accent bg-primary/20" : "border-border bg-surface hover:border-accent"}`}>
+            <span className="block font-semibold text-neutralText">{title}</span>
+            <span className="block text-xs text-mutedText">{note}</span>
+          </button>
+        ))}
+      </div>
+      {list === "fair" && <FairIdeas />}
+      <div className={list === "trend" ? "space-y-6" : "hidden"}>
 
       {error && <div role="alert" className="border border-amber-500/30 bg-amber-500/10 text-amber-300 rounded-card p-4 text-sm">{error}</div>}
       {!data && !error && <p className="text-sm text-mutedText">Ranking every NSE stock…</p>}
@@ -127,7 +140,7 @@ export default function IdeasPage() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-              <h2 className="font-heading font-bold text-lg text-neutralText">The rule</h2>
+              <h2 className="card-title">The rule</h2>
               <ul className="list-disc pl-5 space-y-1.5 text-sm text-neutralText">
                 <li>Buy the {data.rule.top_n} best-ranked stocks, with equal money in each.</li>
                 <li>Check once a month, not every day.</li>
@@ -142,7 +155,7 @@ export default function IdeasPage() {
             </section>
 
             <section className="bg-surface border border-border rounded-card p-5 space-y-3">
-              <h2 className="font-heading font-bold text-lg text-neutralText">How it did in the past, {record.from}–{record.to.slice(0, 4)}</h2>
+              <h2 className="card-title">How it did in the past, {record.from}–{record.to.slice(0, 4)}</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -185,8 +198,8 @@ export default function IdeasPage() {
 
           <section className="bg-surface border border-border rounded-card p-5 space-y-3">
             <div>
-              <h2 className="font-heading font-bold text-lg text-neutralText">Top {data.ideas.length} today</h2>
-              <p className="text-xs text-mutedText">Prices as of {shortDate(data.as_of)}. Price and business verdicts are extra information and do not affect the rank. Open a stock to see the reasons.</p>
+              <h2 className="card-title">Top {data.ideas.length} today</h2>
+              <p className="text-xs text-mutedText">Prices as of {shortDate(data.as_of)}. The price and business labels do not affect the rank. Leaving out new listings or the fastest risers was tested, and it did not improve the result.</p>
               {data.price_check && (
                 <p className="text-xs text-mutedText">
                   Yahoo prices checked against the NSE for the last {data.price_check.days} days: {(100 - (data.price_check.differ / Math.max(data.price_check.compared, 1)) * 100).toFixed(1)}% match. {data.price_check.filled.toLocaleString("en-IN")} missing prices were filled from the NSE.
@@ -231,12 +244,13 @@ export default function IdeasPage() {
 
           {filings.length > 0 && (
             <section className="bg-surface border border-border rounded-card p-5">
-              <h2 className="font-heading font-bold text-lg text-neutralText">Latest announcements from these companies</h2>
+              <h2 className="card-title">Latest announcements from these companies</h2>
               <FilingsList filings={filings} showCompany />
             </section>
           )}
         </>
       )}
+      </div>
       <InsiderBuying />
     </div>
   );

@@ -278,7 +278,7 @@ function BacktesterContent() {
       {/* Natural Language Prompt Card */}
       <div className="border border-border bg-surface rounded-card p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+          <h3 className="sub-title flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-secondary" />
             Describe your rule
           </h3>
@@ -316,7 +316,7 @@ function BacktesterContent() {
 
       {/* Scenario Presets Library */}
       <div className="space-y-3">
-        <h3 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
+        <h3 className="sub-title flex items-center gap-2">
           <History className="w-4 h-4 text-accent" />
           Try it on a past crash
         </h3>
@@ -344,7 +344,7 @@ function BacktesterContent() {
       {/* Guided Builder Form */}
       <div className="border border-border bg-surface rounded-card p-6 space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-3">
-          <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+          <h3 className="sub-title flex items-center gap-2">
             <Sliders className="w-4 h-4 text-accent" />
             Your rule
           </h3>
@@ -488,7 +488,7 @@ function BacktesterContent() {
         </div>
 
         {/* Date Range & Run CTA */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-border/40">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-border">
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="space-y-1">
               <span className="text-2xs text-mutedText block">Start Date</span>
@@ -589,7 +589,7 @@ function BacktesterContent() {
           {/* Trade Log Table */}
           <div className="border border-border bg-surface rounded-card p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
+              <h4 className="sub-title flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-accent" />
                 Detailed Trade Log ({results.trade_log.length} Executed Trades)
               </h4>
@@ -621,7 +621,7 @@ function BacktesterContent() {
                       <th className="p-2.5">Outcome</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/50">
+                  <tbody className="divide-y divide-border">
                     {results.trade_log.map((t, idx) => (
                       <tr key={idx} className="hover:bg-bg/40 transition-colors">
                         <td className="p-2.5 font-mono">{t.entry_date}</td>

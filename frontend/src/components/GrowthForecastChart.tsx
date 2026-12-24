@@ -114,11 +114,11 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
   if (!data || !data.years || data.years.length === 0) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-accent" />
           Earnings & Revenue Growth Trajectory
         </h3>
-        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
+        <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border text-xs text-mutedText">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <span>Growth data is unavailable for this stock.</span>
         </div>
@@ -166,7 +166,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
     <div className="border border-border bg-surface rounded-card overflow-hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-border">
-        <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
+        <h3 className="card-title flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-accent" />
           Revenue & Earnings Growth Trajectory
         </h3>
@@ -268,7 +268,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
         </div>
       </div>
 
-      <div className="px-6 py-2.5 border-t border-border/50 text-2xs text-mutedText flex items-center justify-between">
+      <div className="px-6 py-2.5 border-t border-border text-2xs text-mutedText flex items-center justify-between">
         <span>Historical financials in ₹ Crores. Estimates extrapolated from historical CAGR — not analyst forecasts. Source: Exchange data via yfinance.</span>
         <span className="text-amber-400 shrink-0 ml-2">Exchange data · No AI estimates</span>
       </div>

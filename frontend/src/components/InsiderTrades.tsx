@@ -38,7 +38,7 @@ export function InsiderTrades({ ticker }: { ticker: string }) {
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-4">
       <div>
-        <h2 className="font-bold text-lg text-neutralText">What insiders bought and sold</h2>
+        <h2 className="card-title">What insiders bought and sold</h2>
         <p className="text-sm text-mutedText">Open-market trades by promoters, directors and staff in the last 12 months. Gifts, staff options and transfers are left out.</p>
       </div>
       {!data && <p className="text-sm text-mutedText">{error ?? "Reading the filings…"}</p>}
@@ -87,7 +87,7 @@ export function InsiderBuying() {
   return (
     <section className="bg-surface border border-border rounded-card p-5 space-y-3">
       <div>
-        <h2 className="font-bold text-lg text-neutralText">Insiders are buying</h2>
+        <h2 className="card-title">Insiders are buying</h2>
         <p className="text-sm text-mutedText">Companies whose promoters, directors or staff bought at least ₹25 lakh more than they sold in the last 30 days. This does not affect the ranking above.</p>
       </div>
       {!data && <p className="text-sm text-mutedText">{error ?? "Reading the filings…"}</p>}

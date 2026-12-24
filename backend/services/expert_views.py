@@ -34,6 +34,8 @@ SEARCHES = ('("stock picks today" OR "stocks to buy" OR "top picks") brokerages 
             'IPO India (subscribe OR avoid OR "should you" OR brokerages) when:7d')
 STORY_DAYS = 7
 CALL_WEEKS = 4
+RECENT_DAYS = 120
+LOOK_BACK = (RECENT_DAYS, 365, 730)  # an older period is searched only when the newer one has nothing
 RATING = {
     "buy": "positive", "strong buy": "positive", "accumulate": "positive", "add": "positive", "outperform": "positive", "overweight": "positive",
     "hold": "neutral", "neutral": "neutral", "equal weight": "neutral", "reduce": "negative", "sell": "negative", "underperform": "negative", "underweight": "negative",
@@ -125,11 +127,13 @@ def _search(query: str, hours: float = 3) -> Optional[List[Dict[str, Any]]]:
 
 
 def _calls(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Broker calls with today's price, newest first, one per broker and company."""
+    """Broker calls with today's price, newest first, one per broker and company. An old target is not compared with today's price."""
     try:
-        close = get_prices()["close"].ffill(limit=5).iloc[-1]
+        history = get_prices()["close"]
+        close = history.ffill(limit=5).iloc[-1]
     except ValueError:
-        close = {}
+        history, close = None, {}
+    recent = str(date.today() - timedelta(days=RECENT_DAYS))
     known, names, calls = _tickers(), nse_client.get_all_stocks(), {}
     for row in sorted(rows, key=lambda r: r["published"], reverse=True):
         call = read_call(row["title"])
@@ -138,12 +142,16 @@ def _calls(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             continue
         price = close.get(ticker)
         price = float(price) if price is not None and price == price and price > 0 else None
-        gap = (call["target"] / price - 1) * 100 if price else None
+        old, then = row["published"][:10] < recent, price
+        if old:
+            past = history[ticker].loc[:row["published"][:10]].dropna() if history is not None and ticker in history.columns else []
+            then = float(past.iloc[-1]) if len(past) else None
+        gap = (call["target"] / then - 1) * 100 if then else None
         if gap is not None and not -60 < gap < 150:  # a split since the call, or the wrong company
             continue
         calls.setdefault((ticker, _key(call["broker"])), {
             **call, "ticker": ticker, "company": press.short_name(names[ticker]["name"]), "price": round(price, 2) if price else None,
-            "gap_pct": round(gap, 1) if gap is not None else None, "published": row["published"], "url": row["url"], "source": row["source"],
+            "gap_pct": round(gap, 1) if gap is not None and not old else None, "old": old, "published": row["published"], "url": row["url"], "source": row["source"],
         })
     return list(calls.values())
 
@@ -293,16 +301,19 @@ def get_stock_views(ticker: str) -> Dict[str, Any]:
     meta = nse_client.get_all_stocks().get(ticker)
     names = press.company_names(symbol, meta["name"] if meta else get_company_profile(ticker)["name"])
     quoted = " OR ".join(f'"{n}"' for n in names["sure"][:3])
-    found = _search(f'({quoted}) ("target of" OR "target price" OR "price target" OR brokerage OR analysts OR upgrade OR downgrade) when:120d', hours=12)
-    rows = [r for r in found or [] if press.mentions(r["title"], symbol, names["sure"] + names["hint"])]
-    rows += [s for s in recent_feeds() if press.mentions(s["title"], symbol, names["sure"])]
-    articles: List[Dict[str, Any]] = []
-    for row in sorted(rows, key=lambda r: (not r.get("about"), r["published"])):  # the copy with a summary first
-        if press.TRUSTED.search(row["source"]) and sort_story(row["title"]) in ("stocks", "ipos") and not any(
-                press.similar(press._words(row["title"]), press._words(a["title"])) for a in articles):
-            articles.append(row)
+    feeds = [s for s in recent_feeds() if press.mentions(s["title"], symbol, names["sure"])]
+    for days in LOOK_BACK:
+        found = _search(f'({quoted}) ("target of" OR "target price" OR "price target" OR brokerage OR analysts OR upgrade OR downgrade) when:{days}d', hours=12 if days == RECENT_DAYS else 72)
+        rows = feeds + [r for r in found or [] if press.mentions(r["title"], symbol, names["sure"] + names["hint"])]
+        calls, articles = [c for c in _calls(rows) if c["ticker"] == ticker][:8], []
+        for row in sorted(rows, key=lambda r: (not r.get("about"), r["published"])):  # the copy with a summary first
+            if press.TRUSTED.search(row["source"]) and sort_story(row["title"]) in ("stocks", "ipos") and not any(
+                    press.similar(press._words(row["title"]), press._words(a["title"])) for a in articles):
+                articles.append(row)
+        if calls or articles or found is None:
+            break
     return {
-        "consensus": _consensus(ticker), "calls": [c for c in _calls(rows) if c["ticker"] == ticker][:8], "missing": found is None,
+        "consensus": _consensus(ticker), "calls": calls, "missing": found is None, "days": days,
         "articles": sorted(articles, key=lambda r: r["published"], reverse=True)[:6], "views": saved_views("stock", symbol), "week": week_points(ticker),
     }
 

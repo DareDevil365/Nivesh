@@ -92,7 +92,7 @@ export default function WatchlistPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <section className="lg:col-span-2 bg-surface border border-border rounded-card p-5 space-y-4">
-          <h2 className="font-heading font-bold text-lg text-neutralText">Your stocks{items && ` (${items.length})`}</h2>
+          <h2 className="card-title">Your stocks{items && ` (${items.length})`}</h2>
           {!items && !error && <p className="text-sm text-mutedText">Loading…</p>}
           {items?.length === 0 && <p className="text-sm text-mutedText">Nothing here yet. Search above to add your first stock.</p>}
           {items && items.length > 0 && (
@@ -117,7 +117,7 @@ export default function WatchlistPage() {
         </section>
 
         <section className="bg-surface border border-border rounded-card p-5 space-y-4 text-sm">
-          <h2 className="font-heading font-bold text-lg text-neutralText flex items-center gap-2"><Bell className="w-5 h-5 text-secondary" /> Alerts</h2>
+          <h2 className="card-title flex items-center gap-2"><Bell className="w-5 h-5 text-secondary" /> Alerts</h2>
           {/* The search box is a form of its own, so it cannot sit inside the alert form. */}
           <div className="space-y-1 text-xs">
             <span className="text-mutedText">Stock{ticker && <b className="text-neutralText">: {name(ticker)}</b>}</span>

@@ -50,7 +50,7 @@ export const FundamentalsBadge = ({ fundamentals }: { fundamentals: Fundamentals
 
 function Checks({ items }: { items: { title: string; tone: string; text: string }[] }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="rows">
       {items.map((c) => (
         <li key={c.title} className="flex items-start gap-3 text-sm">
           <span className="w-14 shrink-0"><Badge tone={c.tone}>{WORDS[c.tone]}</Badge></span>
@@ -89,20 +89,20 @@ export default function VerdictCard({ ticker }: { ticker: string }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="bg-surface border border-border rounded-card p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-bold text-lg text-neutralText">Is the price right?</h2>
+            <h2 className="card-title">Is the price right?</h2>
             <ValuationBadge valuation={valuation} />
           </div>
           <p className="text-sm text-mutedText">{valuation.summary}</p>
           <Checks items={valuation.checks.map((c) => ({ ...c, tone: c.vote }))} />
           {low !== null && high !== null && (
-            <p className="text-sm text-neutralText">
+            <p className="border-t border-border pt-4 text-sm text-neutralText">
               At its usual past valuation the share would cost {low === high ? `about ${rupees(low)}` : `${rupees(low)} to ${rupees(high)}`}. This is not a target price.
             </p>
           )}
         </section>
         <section className="bg-surface border border-border rounded-card p-5 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-bold text-lg text-neutralText">Is the business healthy?</h2>
+            <h2 className="card-title">Is the business healthy?</h2>
             <FundamentalsBadge fundamentals={fundamentals} />
           </div>
           <p className="text-sm text-mutedText">{fundamentals.summary}</p>
