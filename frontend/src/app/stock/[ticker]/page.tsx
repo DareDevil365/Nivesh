@@ -9,6 +9,7 @@ import { StockExperts } from "@/components/ExpertViews";
 import WhyMovingCard from "@/components/WhyMovingCard";
 import StockChart from "@/components/StockChart";
 import DCFCalculator from "@/components/DCFCalculator";
+import { ResultsCalls } from "@/components/ResultsCalls";
 import ResearchDigestCard from "@/components/ResearchDigestCard";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { InsiderTrades } from "@/components/InsiderTrades";
@@ -79,7 +80,7 @@ function Figure({ label, value, note }: { label: string; value: string | null; n
 
 const GROUPS = [
   { label: "Overview", tabs: [["overview", "Overview"]] },
-  { label: "News", tabs: [["news", "News and filings"], ["research", "Research digest"]] },
+  { label: "News", tabs: [["news", "News and filings"], ["calls", "Results calls"], ["research", "Research digest"]] },
   { label: "Financials", tabs: [["financials", "Yearly accounts"], ["quarterly", "Quarterly"], ["balance-sheet", "Balance sheet"], ["ratios", "Key ratios"]] },
   { label: "Valuation", tabs: [["valuation", "Fair value"], ["growth", "Growth and forecasts"], ["peers", "Peers"]] },
   { label: "Business", tabs: [["supply-chain", "Supply chain"], ["shareholding", "Owners and insiders"], ["forensic", "Accounting risk"]] },
@@ -406,6 +407,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
 
           {activeTab === "shareholding" && <div className="space-y-6"><InsiderTrades ticker={company.ticker} /><ShareholdingChart ticker={company.ticker} /></div>}
 
+          {activeTab === "calls" && <ResultsCalls ticker={company.ticker} />}
           {activeTab === "research" && <ResearchDigestCard ticker={company.ticker} />}
         </div>
       )}

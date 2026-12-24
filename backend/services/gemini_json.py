@@ -17,7 +17,14 @@ class AIUnavailable(ValueError):
     pass
 
 
-def ask_json(prompt: str, pdf: Optional[bytes] = None, timeout: float = 45) -> Dict[str, Any]:
+def as_object(data: Any, list_key: Optional[str]) -> Any:
+    """Gemini sometimes sends the list alone, or the object inside a list."""
+    if list_key and isinstance(data, list):
+        return data[0] if len(data) == 1 and isinstance(data[0], dict) and list_key in data[0] else {list_key: data}
+    return data
+
+
+def ask_json(prompt: str, pdf: Optional[bytes] = None, timeout: float = 45, list_key: Optional[str] = None) -> Dict[str, Any]:
     key = gemini_rotator.get_active_key(task_type="heavy")
     if not key:
         raise AIUnavailable("No Gemini key is free right now. Try again in a minute.")
@@ -32,7 +39,7 @@ def ask_json(prompt: str, pdf: Optional[bytes] = None, timeout: float = 45) -> D
         if response.status_code != 200:
             gemini_rotator.report_error(key, status_code=response.status_code)
             raise AIUnavailable(f"Gemini is unavailable right now (error {response.status_code}).")
-        data = json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
+        data = as_object(json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"]), list_key)
         if not isinstance(data, dict):
             raise TypeError("expected an object")
     except AIUnavailable:

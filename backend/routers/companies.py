@@ -13,6 +13,7 @@ from services.data_fetcher import (
 )
 from services.quarterly import get_quarterly_results
 from services.shareholding import get_shareholding
+from services.earnings_calls import get_calls
 from services.supply_chain import get_supply_chain
 from services.indicators import compute_indicators_df
 from services.screener_engine import get_peers
@@ -220,6 +221,15 @@ def get_company_valuation_bands(ticker: str):
         return load_valuation(ticker)["valuation"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/{ticker}/calls")
+def get_company_calls_endpoint(ticker: str):
+    """The newest results call in short, and what became of the targets set a year before."""
+    try:
+        return get_calls(ticker)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @router.get("/{ticker}/supply-chain")

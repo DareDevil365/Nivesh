@@ -112,7 +112,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
           <div className="space-y-2">
             <p>{data?.message || "Shareholding pattern data is unavailable from the current data source."}</p>
             <a
-              href={`https://www.nseindia.com/get-quotes/equity?symbol=${symbol}`}
+              href={`https://www.nseindia.in/get-quotes/equity?symbol=${symbol}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"

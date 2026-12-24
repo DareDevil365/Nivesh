@@ -42,7 +42,6 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
     - rule_based_flags: Computed from real numeric fundamentals (no LLM).
     - ai_derived_flags: Empty unless a real Gemini call succeeds.
     - announcements: Empty — fetching from NSE filing API requires authenticated session.
-    - concall_digest: Not covered unless a real transcript source is connected.
 
     The frontend is responsible for showing clear "unavailable" states rather than
     fake placeholder data.
@@ -214,14 +213,6 @@ def get_company_research_notes(ticker: str) -> Dict[str, Any]:
         "ticker": ticker_clean,
         "symbol_bare": symbol_bare,
         "announcements": [],
-        "concall_digest": {
-            "covered": False,
-            "quarter": None,
-            "management_tone": None,
-            "key_takeaways": [],
-            "source_url": nse_url,
-            "message": "Live concall transcript data requires a real-time filing integration. View official transcripts on NSE India."
-        },
         "official_exchange_filings_url": nse_url,
         "bse_announcements_url": bse_url,
         "rule_based_flags": rule_based_flags,

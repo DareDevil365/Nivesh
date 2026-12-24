@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Brain, FileText, ExternalLink, AlertCircle,
-  ShieldCheck, MessageSquare, CheckCircle2, XCircle, MinusCircle, Loader2,
+  ShieldCheck, CheckCircle2, XCircle, MinusCircle, Loader2,
 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -11,14 +11,6 @@ interface ResearchNotes {
   ticker: string;
   symbol_bare: string;
   announcements: any[];
-  concall_digest: {
-    covered: boolean;
-    quarter: string | null;
-    management_tone: string | null;
-    key_takeaways: string[];
-    source_url: string;
-    message?: string;
-  };
   rule_based_flags: Array<{ type: string; label: string; text: string; status: string }>;
   ai_derived_flags: Array<{ type: string; label: string; text: string; status: string }>;
   official_exchange_filings_url: string;
@@ -98,7 +90,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
     );
   }
 
-  const { rule_based_flags, concall_digest, official_exchange_filings_url, bse_announcements_url, symbol_bare } = notes;
+  const { rule_based_flags, official_exchange_filings_url, bse_announcements_url, symbol_bare } = notes;
   const hasFlags = rule_based_flags.length > 0;
 
   return (
@@ -125,75 +117,6 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
           <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>Unable to compute fundamental flags — live price data may be unavailable for this stock.</span>
-          </div>
-        )}
-      </div>
-
-      {/* ── Concall Digest ── */}
-      <div className={`bg-surface border rounded-card p-5 space-y-3 ${
-        concall_digest.covered ? "border-purple-500/30" : "border-border"
-      }`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-purple-400" />
-            <h4 className="font-heading font-bold text-sm text-neutralText">
-              Conference Call Digest
-            </h4>
-          </div>
-          {concall_digest.covered && concall_digest.management_tone && (
-            <span className="text-xs font-bold px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              Tone: {concall_digest.management_tone}
-            </span>
-          )}
-        </div>
-
-        {concall_digest.covered && concall_digest.key_takeaways.length > 0 ? (
-          <>
-            <ul className="space-y-2 text-xs text-neutralText">
-              {concall_digest.key_takeaways.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 mt-1.5 shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="pt-2 border-t border-border flex items-center justify-between text-2xs">
-              <span className="text-mutedText">Based on official exchange transcripts</span>
-              <a
-                href={concall_digest.source_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-purple-400 hover:underline flex items-center gap-1 font-semibold"
-              >
-                Read Transcript <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex items-start gap-2 p-3 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
-              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <span>{concall_digest.message || "Concall transcript data is not available from the current data source."}</span>
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <a
-                href={official_exchange_filings_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
-              >
-                View NSE Filings <ExternalLink className="w-3 h-3" />
-              </a>
-              <span className="text-mutedText">·</span>
-              <a
-                href={bse_announcements_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
-              >
-                BSE Announcements <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
           </div>
         )}
       </div>
@@ -246,7 +169,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             BSE India <ExternalLink className="w-3 h-3" />
           </a>
           <a
-            href={`https://www.nseindia.com/companies-listing/corporate-filings-announcements?symbol=${symbol_bare}`}
+            href={`https://www.nseindia.in/companies-listing/corporate-filings-announcements?symbol=${symbol_bare}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-mutedText hover:border-primary/40 hover:text-accent transition-colors"
