@@ -36,7 +36,7 @@ export default function SocialPosts({ ticker, name }: { ticker: string; name: st
     <section className="space-y-3">
       <div>
         <h3 className="font-heading font-bold text-base text-neutralText">
-          Social posts <span className="ml-1 px-2 py-0.5 rounded bg-negative/20 text-negative text-[11px] align-middle">Unverified</span>
+          Social posts <span className="ml-1 px-2 py-0.5 rounded bg-negative/20 text-negative text-2xs align-middle">Unverified</span>
         </h3>
         <p className="text-xs text-mutedText">Anyone can write these, and some try to push a price up. They never affect Nivesh&apos;s signals.</p>
       </div>
@@ -55,7 +55,7 @@ export default function SocialPosts({ ticker, name }: { ticker: string; name: st
         {data?.posts.slice(0, showAll ? undefined : 6).map((p) => (
           <li key={p.id} className="py-3 space-y-1">
             <p className="text-xs text-neutralText whitespace-pre-line break-words">{p.text.replace(/\s*\n\s*/g, "\n")}</p>
-            <a href={p.url} target="_blank" rel="noreferrer" className="text-[11px] text-mutedText hover:text-neutralText">
+            <a href={p.url} target="_blank" rel="noreferrer" className="text-2xs text-mutedText hover:text-neutralText">
               {p.author} on Stocktwits · {shortDate(p.published)}
             </a>
           </li>

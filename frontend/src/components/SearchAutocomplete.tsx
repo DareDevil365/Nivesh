@@ -41,7 +41,7 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
           autoComplete="off"
           className="w-full bg-surface border border-border rounded-lg pl-9 pr-8 py-2 text-sm text-neutralText placeholder-mutedText focus:outline-none focus:border-primary transition-colors"
         />
-        {search.loading && <Loader2 className="absolute right-3 w-4 h-4 text-primary animate-spin" />}
+        {search.loading && <Loader2 className="absolute right-3 w-4 h-4 text-accent animate-spin" />}
       </form>
       <StockSearchResults search={search} />
     </div>

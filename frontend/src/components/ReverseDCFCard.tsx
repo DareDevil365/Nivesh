@@ -48,7 +48,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
   if (loading) {
     return (
       <div className="h-44 border border-border bg-surface rounded-card flex items-center justify-center gap-2 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Solving Reverse DCF Market Implied Growth…
       </div>
     );
@@ -75,7 +75,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
       {/* Implied Growth Banner */}
       <div className="p-4 rounded-card bg-bg border border-border flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center md:text-left">
-          <div className="text-xs font-semibold text-mutedText uppercase">Market Implied 5-Yr FCF Growth Rate</div>
+          <div className="text-xs font-semibold text-mutedText ">Market Implied 5-Yr FCF Growth Rate</div>
           <div className="font-heading font-bold text-3xl text-positive">
             {reverse_dcf.implied_growth_pct === null ? "N/A" : `${reverse_dcf.implied_growth_pct}% / Year`}
           </div>
@@ -83,7 +83,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
         </div>
 
         <div className="px-4 py-2 rounded-lg bg-surface border border-border text-center flex-shrink-0">
-          <span className="text-[10px] uppercase font-semibold text-mutedText">WACC Discount Rate</span>
+          <span className="text-2xs font-semibold text-mutedText">WACC Discount Rate</span>
           <div className="font-heading font-bold text-base text-neutralText">{reverse_dcf.discount_rate_wacc_pct}%</div>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function ReverseDCFCard({ ticker }: { ticker: string }) {
               <div className="font-heading font-bold text-2xl text-neutralText">
                 ₹{matrix[`${id}_target`].toLocaleString("en-IN")}
               </div>
-              <div className="text-[11px] text-mutedText">
+              <div className="text-2xs text-mutedText">
                 {scenarios[id].growth_pct}% FCF growth · {scenarios[id].discount_pct}% discount rate
               </div>
             </div>

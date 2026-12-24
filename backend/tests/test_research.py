@@ -1,11 +1,13 @@
 """Offline checks of the document readers, IPO checks, market moves, owner options, alerts and stock search."""
+import re
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
-from services import ipo_research, market_trends, owner_options, price_alerts, profit_analysis, report_reader, signal_engine, snowflake, stock_search
+from services import balance_sheet, ipo_research, market_trends, owner_options, price_alerts, profit_analysis, report_reader, signal_engine, snowflake, stock_search
 
 
 class ReaderTests(unittest.TestCase):
@@ -54,6 +56,14 @@ class IpoTests(unittest.TestCase):
     def test_missing_figures_are_not_ranked(self):
         result = self.analyse(years=[], customers={"pct": {}}, contingent_liabilities=None)
         self.assertIsNone(result["score"])
+
+
+class BalanceSheetTableTests(unittest.TestCase):
+    def test_every_row_the_page_shows_is_sent(self):
+        page = (Path(__file__).parents[2] / "frontend/src/components/BalanceSheetAnalysis.tsx").read_text(encoding="utf-8")
+        shown = re.findall(r"^  (\w+): \"", page.split("const FIELDS")[1].split("};")[0], re.M)
+        self.assertGreater(len(shown), 10)
+        self.assertLessEqual(set(shown), set(balance_sheet.TABLE_FIELDS))
 
 
 class MarketTests(unittest.TestCase):

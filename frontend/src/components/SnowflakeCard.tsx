@@ -77,7 +77,7 @@ export default function SnowflakeCard({ ticker }: { ticker: string }) {
                   onClick={() => setOpen(s.id)}
                   className={`rounded-lg border px-1 py-2 text-center transition-colors ${s.id === open ? "border-primary bg-primary/15" : "border-border hover:border-primary/50"}`}
                 >
-                  <span className="block text-[11px] text-mutedText">{s.label}</span>
+                  <span className="block text-2xs text-mutedText">{s.label}</span>
                   <span className={`block font-bold text-sm ${tone(s.score)}`}>{s.score ?? "—"}</span>
                 </button>
               ))}

@@ -72,7 +72,7 @@ export default function FinancialsBarChart({ ticker }: { ticker: string }) {
   if (loading) {
     return (
       <div className="h-36 flex items-center justify-center gap-2 text-mutedText text-xs">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Loading chart…
       </div>
     );
@@ -91,10 +91,10 @@ export default function FinancialsBarChart({ ticker }: { ticker: string }) {
     <div className="space-y-2 pb-2">
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-semibold text-neutralText flex items-center gap-1.5">
-          <BarChart2 className="w-3.5 h-3.5 text-primary" />
+          <BarChart2 className="w-3.5 h-3.5 text-accent" />
           Revenue &amp; Net Profit — Annual Trend
         </h4>
-        <span className="text-[10px] text-mutedText">₹ Crores</span>
+        <span className="text-2xs text-mutedText">₹ Crores</span>
       </div>
       <div className="w-full h-[200px]">
         <ResponsiveContainer width="100%" height="100%">

@@ -62,7 +62,7 @@ export default function SupplyChainGraph({ ticker }: { ticker: string }) {
   if (!data || data.status === "reading")
     return (
       <p className="flex items-center gap-2 text-sm text-mutedText">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         {data ? `Reading the ${data.report?.year} annual report. The first time takes about a minute, then it is saved.` : "Looking for the annual report…"}
       </p>
     );

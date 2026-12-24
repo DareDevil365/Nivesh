@@ -40,7 +40,7 @@ function yoyBadge(curr: number | null, prev: number | null) {
   const isPos = pct >= 0;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 ml-1 px-1 py-0.5 rounded text-[9px] font-semibold ${
+      className={`inline-flex items-center gap-0.5 ml-1 px-1 py-0.5 rounded text-2xs font-semibold ${
         isPos ? "bg-positive/15 text-positive" : "bg-negative/15 text-negative"
       }`}
     >
@@ -82,7 +82,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
   if (loading) {
     return (
       <div className="w-full h-48 border border-border bg-surface rounded-card flex items-center justify-center text-mutedText text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         <span>Loading Financial Statements…</span>
       </div>
     );
@@ -96,7 +96,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <FileSpreadsheet className="w-4 h-4 text-primary" />
+          <FileSpreadsheet className="w-4 h-4 text-accent" />
           Financial Statements
         </h3>
         <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
@@ -121,7 +121,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-b border-border">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <FileSpreadsheet className="w-4 h-4 text-primary" />
+          <FileSpreadsheet className="w-4 h-4 text-accent" />
           Financial Statements
           <span className="text-xs text-mutedText font-normal ml-1">
             ({years.length} years · ₹ Crores)
@@ -213,7 +213,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
                     <td className="p-3 text-right">
                       {threeyearPct !== null ? (
                         <span
-                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold ${
                             parseFloat(threeyearPct) >= 0
                               ? "bg-positive/20 text-positive"
                               : "bg-negative/20 text-negative"
@@ -228,7 +228,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
                           {threeyearPct}%
                         </span>
                       ) : (
-                        <span className="text-mutedText text-[10px]">—</span>
+                        <span className="text-mutedText text-2xs">—</span>
                       )}
                     </td>
                   </tr>
@@ -239,7 +239,7 @@ export const FinancialStatements: React.FC<FinancialStatementsProps> = ({ ticker
         </div>
       )}
 
-      <div className="px-6 py-3 border-t border-border/50 text-[10px] text-mutedText">
+      <div className="px-6 py-3 border-t border-border/50 text-2xs text-mutedText">
         All figures in ₹ Crores. Consolidated financial statements. YoY badge shown for key rows.
       </div>
     </div>

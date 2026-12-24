@@ -45,7 +45,7 @@ export default function StockSearchInput({
           className="w-full bg-bg border border-border rounded-lg pl-9 pr-9 py-2.5 text-xs sm:text-sm text-neutralText placeholder:text-mutedText focus:outline-none focus:border-primary transition-colors font-sans"
         />
         <Search className="w-4 h-4 text-mutedText absolute left-3 top-3" />
-        {search.loading && <Loader2 className="w-4 h-4 text-primary absolute right-3 top-3 animate-spin" />}
+        {search.loading && <Loader2 className="w-4 h-4 text-accent absolute right-3 top-3 animate-spin" />}
         <StockSearchResults search={search} keepSymbol />
       </div>
       {buttonText && (

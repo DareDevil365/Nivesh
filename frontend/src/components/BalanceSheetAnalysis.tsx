@@ -125,10 +125,10 @@ export default function BalanceSheetAnalysis({ ticker }: { ticker: string }) {
               <tr key={field}>
                 <td className="py-2 pr-3 text-mutedText">{label}</td>
                 {data.table.map((r) => {
-                  const value = r[field] as number | null;
+                  const value = r[field] as number | null | undefined;
                   return (
                     <td key={r.date} className="py-2 px-3 text-right tabular-nums text-neutralText">
-                      {value === null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                      {value == null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                       {mismatched.has(r.date + field) && <span className="text-amber-400"> *</span>}
                     </td>
                   );

@@ -78,13 +78,13 @@ function Points({ title, items }: { title: string; items?: string[] }) {
 function Story({ item }: { item: Item }) {
   return (
     <li className="py-3 space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-mutedText">
+      <div className="flex flex-wrap items-center gap-2 text-2xs text-mutedText">
         <Badge status={item.status} />
         {item.tag === "risk" && <span className="font-semibold text-negative">Possible risk</span>}
         <span>{shortDate(item.published)}</span>
       </div>
       <a href={item.url} target="_blank" rel="noreferrer" className="block text-sm text-neutralText hover:text-positive break-words">{item.title}</a>
-      <p className="text-[11px] text-mutedText">
+      <p className="text-2xs text-mutedText">
         {item.source}
         {!!item.also_in && ` and ${item.also_in} other${item.also_in > 1 ? "s" : ""}`}
         {item.status === "rumour" && " · not confirmed by the company"}

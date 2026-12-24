@@ -44,8 +44,8 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
   }, [ticker]);
 
   return (
-    <section className="bg-bg border border-border rounded-lg p-4 space-y-3 text-xs">
-      <h3 className="font-heading font-bold text-sm text-neutralText">What may be moving it</h3>
+    <section className="bg-surface border border-border rounded-card p-5 space-y-4 text-sm">
+      <h2 className="font-bold text-lg text-neutralText">What may be moving it</h2>
       {!data && <p className="text-mutedText">{error ?? "Checking filings, news, its industry and the market…"}</p>}
       {data && (
         <>
@@ -74,7 +74,7 @@ export default function WhyMovingCard({ ticker }: { ticker: string }) {
             <div className="space-y-1.5">
               <h4 className="font-semibold text-neutralText">Companies tied to it</h4>
               {data.connected.length === 0 && (
-                <p className="text-mutedText">{data.report_read ? "Its annual report names no other listed company it buys from or sells to." : "Open the Supply Chain tab once to have its annual report read. Listed suppliers and customers then show here."}</p>
+                <p className="text-mutedText">{data.report_read ? "Its annual report names no other listed company it buys from or sells to." : "Open Business, then Supply chain, once to have its annual report read. Listed suppliers and customers then show here."}</p>
               )}
               {data.connected.map((c) => (
                 <p key={c.ticker}>

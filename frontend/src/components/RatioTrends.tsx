@@ -37,7 +37,7 @@ function fmt(val: number | null, unit: string): string {
 // Render a tiny mini sparkline using a simple SVG bar approach
 function Sparkline({ values }: { values: (number | null)[] }) {
   const valid = values.filter((v) => v !== null) as number[];
-  if (valid.length < 2) return <span className="text-mutedText text-[10px]">—</span>;
+  if (valid.length < 2) return <span className="text-mutedText text-2xs">—</span>;
 
   const min = Math.min(...valid);
   const max = Math.max(...valid);
@@ -122,7 +122,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
   if (loading) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 flex items-center justify-center gap-2 h-48 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Computing Historical Ratios…
       </div>
     );
@@ -132,7 +132,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <LineChart className="w-4 h-4 text-primary" />
+          <LineChart className="w-4 h-4 text-accent" />
           Key Ratios (Historical)
         </h3>
         <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
@@ -161,7 +161,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <LineChart className="w-4 h-4 text-primary" />
+          <LineChart className="w-4 h-4 text-accent" />
           Key Ratios
           <span className="text-xs text-mutedText font-normal ml-1">
             ({years.length} years of data)
@@ -172,7 +172,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
             <button
               onClick={() => setViewMode("table")}
               className={`px-3 py-1.5 flex items-center gap-1.5 transition-colors ${
-                viewMode === "table" ? "bg-primary/20 text-primary font-semibold" : "text-mutedText hover:text-neutralText"
+                viewMode === "table" ? "bg-primary/20 text-accent font-semibold" : "text-mutedText hover:text-neutralText"
               }`}
             >
               <Table2 className="w-3 h-3" /> Table
@@ -180,13 +180,13 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
             <button
               onClick={() => setViewMode("chart")}
               className={`px-3 py-1.5 flex items-center gap-1.5 transition-colors ${
-                viewMode === "chart" ? "bg-primary/20 text-primary font-semibold" : "text-mutedText hover:text-neutralText"
+                viewMode === "chart" ? "bg-primary/20 text-accent font-semibold" : "text-mutedText hover:text-neutralText"
               }`}
             >
               <BarChart3 className="w-3 h-3" /> Chart
             </button>
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-mutedText">
+          <div className="flex items-center gap-3 text-2xs text-mutedText">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-positive inline-block" /> Good
             </span>
@@ -201,19 +201,19 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
       <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
         {data.current_pe !== null && data.current_pe !== undefined && (
           <div className="px-5 py-3 text-center">
-            <div className="text-[10px] text-mutedText uppercase tracking-wide font-semibold">Current P/E</div>
+            <div className="text-2xs text-mutedText font-semibold">Current P/E</div>
             <div className="font-heading font-bold text-lg text-neutralText">{data.current_pe?.toFixed(1)}x</div>
           </div>
         )}
         {data.current_pb !== null && data.current_pb !== undefined && (
           <div className="px-5 py-3 text-center">
-            <div className="text-[10px] text-mutedText uppercase tracking-wide font-semibold">Current P/B</div>
+            <div className="text-2xs text-mutedText font-semibold">Current P/B</div>
             <div className="font-heading font-bold text-lg text-neutralText">{data.current_pb?.toFixed(1)}x</div>
           </div>
         )}
         {data.current_div_payout !== null && data.current_div_payout !== undefined && (
           <div className="px-5 py-3 text-center">
-            <div className="text-[10px] text-mutedText uppercase tracking-wide font-semibold">Div Payout</div>
+            <div className="text-2xs text-mutedText font-semibold">Div Payout</div>
             <div className="font-heading font-bold text-lg text-neutralText">{data.current_div_payout?.toFixed(1)}%</div>
           </div>
         )}
@@ -258,7 +258,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
                 </ReLineChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[10px] text-mutedText mt-2">ROE, ROCE, OPM, NPM trend over available annual history. Switch to Table view for full ratio breakdown.</p>
+            <p className="text-2xs text-mutedText mt-2">ROE, ROCE, OPM, NPM trend over available annual history. Switch to Table view for full ratio breakdown.</p>
           </div>
         );
       })()}
@@ -322,7 +322,7 @@ export default function RatioTrends({ ticker }: RatioTrendsProps) {
       </div>
       )}
 
-      <div className="px-6 py-3 border-t border-border/50 text-[10px] text-mutedText">
+      <div className="px-6 py-3 border-t border-border/50 text-2xs text-mutedText">
         Ratios computed from annual financial statements. CAGR = Compounded Annual Growth Rate over available history.
       </div>
     </div>

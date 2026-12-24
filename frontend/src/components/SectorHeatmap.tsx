@@ -62,11 +62,7 @@ export default function SectorHeatmap() {
           return (
             <div
               key={sec.sector}
-              className={`p-4 rounded-lg border transition-all ${
-                isUp
-                  ? "bg-positive/5 border-positive/20 hover:border-positive/40"
-                  : "bg-negative/5 border-negative/20 hover:border-negative/40"
-              }`}
+              className="p-4 rounded-lg border border-border bg-bg"
             >
               <div className="flex items-center justify-between mb-2">
                 <Link href={`/market/group?kind=sector&name=${encodeURIComponent(sec.sector)}`} className="font-heading font-bold text-sm text-neutralText hover:text-positive">
@@ -82,7 +78,7 @@ export default function SectorHeatmap() {
                 </span>
               </div>
 
-              <div className="text-[11px] text-mutedText mb-3">
+              <div className="text-2xs text-mutedText mb-3">
                 {sec.stock_count} companies, worth ₹{(sec.total_market_cap / 1_000_000_000_000).toFixed(1)} lakh crore
               </div>
 
@@ -91,7 +87,7 @@ export default function SectorHeatmap() {
                   <Link
                     key={stk.ticker}
                     href={`/stock/${stk.ticker}`}
-                    className="flex items-center justify-between text-xs hover:text-primary transition-colors"
+                    className="flex items-center justify-between text-xs hover:text-accent transition-colors"
                   >
                     <span className="text-mutedText">{stk.name}</span>
                     <span className={stk.change_pct >= 0 ? "text-positive font-semibold" : "text-negative font-semibold"}>

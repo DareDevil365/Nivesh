@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SearchAutocomplete } from "./SearchAutocomplete";
@@ -9,7 +9,8 @@ import {
   Search, 
   BrainCircuit, 
   BookOpen, 
-  ShieldAlert, 
+  Bookmark,
+  ChevronDown,
   Lightbulb, 
   LineChart, 
   Briefcase, 
@@ -20,33 +21,53 @@ import {
   X 
 } from "lucide-react";
 
+const MAIN = [
+  { href: "/ideas", label: "Ideas", icon: Lightbulb },
+  { href: "/market", label: "Market", icon: LineChart },
+  { href: "/ipo", label: "IPOs", icon: Rocket },
+  { href: "/experts", label: "Experts", icon: Eye },
+  { href: "/screener", label: "Screener", icon: Search },
+  { href: "/portfolio", label: "Portfolio", icon: Briefcase },
+  { href: "/watchlist", label: "Watchlist", icon: Bookmark },
+];
+const MORE = [
+  { href: "/record", label: "Record", icon: History },
+  { href: "/backtester", label: "Backtester", icon: BrainCircuit },
+  { href: "/behavior", label: "Behavior", icon: BookOpen },
+];
+
 export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
-  const navLinks = [
-    { href: "/market", label: "Market", icon: LineChart, color: "text-positive" },
-    { href: "/ideas", label: "Ideas", icon: Lightbulb, color: "text-secondary" },
-    { href: "/experts", label: "Experts", icon: Eye, color: "text-secondary" },
-    { href: "/portfolio", label: "Portfolio", icon: Briefcase, color: "text-positive" },
-    { href: "/ipo", label: "IPOs", icon: Rocket, color: "text-amber-400" },
-    { href: "/screener", label: "Screener", icon: Search, color: "text-positive" },
-    { href: "/watchlist", label: "Watchlist", icon: ShieldAlert, color: "text-amber-400" },
-    { href: "/backtester", label: "Backtester", icon: BrainCircuit, color: "text-secondary" },
-    { href: "/record", label: "Record", icon: History, color: "text-positive" },
-    { href: "/behavior", label: "Behavior", icon: BookOpen, color: "text-purple-400" },
-  ];
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [moreOpen]);
+
+
+  const isActive = (href: string) => pathname.startsWith(href);
 
   return (
     <header className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2 flex-shrink-0 group">
-          <div className="w-9 h-9 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+          <div className="w-9 h-9 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center text-accent group-hover:scale-105 transition-transform">
             <TrendingUp className="w-5 h-5" />
           </div>
           <span className="font-heading font-bold text-lg text-neutralText tracking-tight">
-            NIVESH <span className="text-xs font-normal text-primary">NSE</span>
+            NIVESH <span className="text-xs font-normal text-accent">NSE</span>
           </span>
         </Link>
 
@@ -57,30 +78,28 @@ export const Header: React.FC = () => {
 
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const isActive = pathname.startsWith(link.href.split("?")[0]);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`flex items-center gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-primary/20 text-neutralText border border-primary/30"
-                    : "text-mutedText hover:text-neutralText hover:bg-surface/50"
-                }`}
-              >
-                <span>{link.label}</span>
-              </Link>
-            );
-          })}
+          {MAIN.map((link) => (
+            <Link key={link.href} href={link.href} aria-current={isActive(link.href) ? "page" : undefined}
+              className={`px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${isActive(link.href) ? "bg-primary/25 text-neutralText" : "text-mutedText hover:text-neutralText"}`}>
+              {link.label}
+            </Link>
+          ))}
+          <div ref={moreRef} className="relative">
+            <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${MORE.some((l) => isActive(l.href)) ? "bg-primary/25 text-neutralText" : "text-mutedText hover:text-neutralText"}`}>
+              More <ChevronDown className="w-4 h-4" />
+            </button>
+            {moreOpen && (
+              <div className="absolute right-0 top-full mt-2 w-44 rounded-lg border border-border bg-surface p-1 shadow-xl">
+                {MORE.map((link) => (
+                  <Link key={link.href} href={link.href} onClick={() => setMoreOpen(false)} className="block rounded px-3 py-2 text-sm text-neutralText hover:bg-primary/20">{link.label}</Link>
+                ))}
+              </div>
+            )}
+          </div>
         </nav>
 
-        {/* Data Honesty Badge & Mobile Hamburger */}
         <div className="flex items-center gap-2">
-          <span className="hidden xl:inline-flex whitespace-nowrap items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            Delayed ~15 min
-          </span>
-
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="lg:hidden p-2 rounded-lg text-mutedText hover:text-neutralText hover:bg-surface border border-border"
@@ -98,21 +117,20 @@ export const Header: React.FC = () => {
             <SearchAutocomplete onSelect={() => setMobileMenuOpen(false)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {navLinks.map((link) => {
+            {[...MAIN, ...MORE].map((link) => {
               const Icon = link.icon;
-              const isActive = pathname.startsWith(link.href.split("?")[0]);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2 p-2.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive
+                  className={`flex items-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors ${
+                    isActive(link.href)
                       ? "bg-primary/20 text-neutralText border border-primary/30"
                       : "text-mutedText hover:text-neutralText bg-bg/50"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${link.color}`} />
+                  <Icon className="w-4 h-4 text-accent" />
                   <span>{link.label}</span>
                 </Link>
               );

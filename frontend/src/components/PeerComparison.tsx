@@ -70,7 +70,7 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
   if (loading) {
     return (
       <div className="w-full h-48 border border-border bg-surface rounded-card flex items-center justify-center text-mutedText text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         <span>Finding similar companies…</span>
       </div>
     );
@@ -83,7 +83,7 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
+            <Layers className="w-4 h-4 text-accent" />
             Similar companies
           </h3>
           <p className="text-xs text-mutedText mt-0.5">
@@ -122,9 +122,9 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
                     <span>{col.label}</span>
                     {sortField === col.key ? (
                       sortOrder === "asc" ? (
-                        <ChevronUp className="w-3 h-3 text-primary" />
+                        <ChevronUp className="w-3 h-3 text-accent" />
                       ) : (
-                        <ChevronDown className="w-3 h-3 text-primary" />
+                        <ChevronDown className="w-3 h-3 text-accent" />
                       )
                     ) : (
                       <ArrowUpDown className="w-3 h-3 opacity-40" />
@@ -147,14 +147,14 @@ export const PeerComparison: React.FC<PeerComparisonProps> = ({ currentTicker })
                   <td className="p-3">
                     <Link
                       href={`/stock/${p.ticker}`}
-                      className="text-neutralText hover:text-primary transition-colors flex items-center gap-1.5"
+                      className="text-neutralText hover:text-accent transition-colors flex items-center gap-1.5"
                     >
                       <span className="font-mono font-bold">{p.ticker.replace(".NS", "").replace(".BO", "")}</span>
-                      <span className="text-mutedText font-normal text-[11px] truncate max-w-[150px]">
+                      <span className="text-mutedText font-normal text-2xs truncate max-w-[150px]">
                         ({p.name || p.ticker})
                       </span>
                       {isCurrent && (
-                        <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.2 rounded font-semibold ml-1">
+                        <span className="text-2xs bg-primary/20 text-accent px-1.5 py-0.2 rounded font-semibold ml-1">
                           Current
                         </span>
                       )}

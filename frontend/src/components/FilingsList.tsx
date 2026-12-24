@@ -41,7 +41,7 @@ export function FilingRow({ filing, showCompany = false, status }: { filing: Fil
 
   return (
     <li className="py-3 space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-2 text-2xs">
         {status}
         {label && <span className={`px-2 py-0.5 rounded font-semibold ${label.className}`}>{label.text}</span>}
         <span className="text-mutedText">{shortDate(filing.published)}</span>

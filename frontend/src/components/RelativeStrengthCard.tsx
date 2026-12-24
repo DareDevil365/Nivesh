@@ -75,26 +75,23 @@ export default function RelativeStrengthCard({ ticker, price, dayChangePct }: Re
     <div className="border border-border bg-surface rounded-card p-6 space-y-4">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-primary" />
+          <Activity className="w-4 h-4 text-accent" />
           <h3 className="font-heading font-semibold text-base text-neutralText">
-            Nifty 50 Relative Strength & Technical Stretch
+            Today against the Nifty 50, and distance from its averages
           </h3>
         </div>
-        <span className="text-xs text-mutedText bg-bg px-2.5 py-0.5 rounded border border-border">
-          Technical Momentum
-        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Today's move vs Nifty 50 */}
         <div className="p-4 rounded-lg bg-bg border border-border text-center space-y-1">
-          <div className="text-[10px] uppercase font-semibold text-mutedText">Day Change vs Nifty 50</div>
+          <div className="text-2xs font-semibold text-mutedText">Day Change vs Nifty 50</div>
           <div className={`font-heading font-bold text-xl flex items-center justify-center gap-1 ${tone(relative)}`}>
             {relative !== null &&
               (relative >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />)}
             {loading ? "…" : signed(relative)}
           </div>
-          <div className="text-[10px] text-mutedText">
+          <div className="text-2xs text-mutedText">
             {niftyChangePct === null ? "Nifty 50 data unavailable" : `Nifty 50: ${signed(niftyChangePct)}`}
           </div>
         </div>
@@ -103,11 +100,11 @@ export default function RelativeStrengthCard({ ticker, price, dayChangePct }: Re
           const distance = pctChange(sma, price);
           return (
             <div key={label} className="p-4 rounded-lg bg-bg border border-border text-center space-y-1">
-              <div className="text-[10px] uppercase font-semibold text-mutedText">{label}</div>
+              <div className="text-2xs font-semibold text-mutedText">{label}</div>
               <div className={`font-heading font-bold text-xl ${tone(distance)}`}>
                 {loading ? "…" : signed(distance)}
               </div>
-              <div className="text-[10px] text-mutedText">
+              <div className="text-2xs text-mutedText">
                 {sma && distance !== null
                   ? `${distance >= 0 ? "Above" : "Below"} ${name} (₹${sma.toFixed(1)})`
                   : "Not enough price history"}

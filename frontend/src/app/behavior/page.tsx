@@ -47,10 +47,10 @@ interface Trade {
 
 /** A measure with a verdict, or a plain dash when these trades cannot answer it. */
 function Verdict({ value, limit }: { value: number | null; limit: number }) {
-  if (value === null) return <span className="text-[10px] px-2 py-0.5 rounded font-semibold bg-bg text-mutedText">Not enough data</span>;
+  if (value === null) return <span className="text-2xs px-2 py-0.5 rounded font-semibold bg-bg text-mutedText">Not enough data</span>;
   const flagged = value > limit;
   return (
-    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${flagged ? "bg-negative/20 text-negative" : "bg-positive/20 text-positive"}`}>
+    <span className={`text-2xs px-2 py-0.5 rounded font-semibold ${flagged ? "bg-negative/20 text-negative" : "bg-positive/20 text-positive"}`}>
       {flagged ? "Watch this" : "Fine"}
     </span>
   );
@@ -264,7 +264,7 @@ export default function BehaviorPage() {
                 {report.ai_generated ? "What stands out (written by AI)" : "What stands out"}
               </h3>
               {report.ai_generated && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-medium">
+                <span className="text-2xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-medium">
                   Generated via Gemini Flash
                 </span>
               )}
@@ -285,7 +285,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-neutralText">
                 {report.metrics.disposition_score === null ? "—" : `${report.metrics.disposition_score}x`}
               </div>
-              <p className="text-[11px] text-mutedText">
+              <p className="text-2xs text-mutedText">
                 How long you hold losing trades compared with winning ones. Lower is better.
               </p>
             </div>
@@ -299,7 +299,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-neutralText">
                 {report.metrics.loss_aversion_ratio === null ? "—" : `${report.metrics.loss_aversion_ratio}x`}
               </div>
-              <p className="text-[11px] text-mutedText">
+              <p className="text-2xs text-mutedText">
                 Avg Loss % divided by Avg Win %. Target &lt; 1.0x.
               </p>
             </div>
@@ -312,7 +312,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-neutralText">
                 {report.metrics.total_trades}
               </div>
-              <p className="text-[11px] text-mutedText">
+              <p className="text-2xs text-mutedText">
                 Completed round-trip trades analyzed.
               </p>
             </div>
@@ -326,7 +326,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-neutralText">
                 {report.metrics.position_sizing_cv}
               </div>
-              <p className="text-[11px] text-mutedText">
+              <p className="text-2xs text-mutedText">
                 Consistency of allocation amount (std / mean).
               </p>
             </div>
@@ -337,7 +337,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-positive">
                 {report.metrics.win_rate_pct}%
               </div>
-              <p className="text-[11px] text-mutedText">Percentage of profitable trades.</p>
+              <p className="text-2xs text-mutedText">Percentage of profitable trades.</p>
             </div>
 
             {/* Expectancy */}
@@ -351,7 +351,7 @@ export default function BehaviorPage() {
                 {report.metrics.expectancy_pct >= 0 ? "+" : ""}
                 {report.metrics.expectancy_pct}%
               </div>
-              <p className="text-[11px] text-mutedText">Average return per trade, before costs.</p>
+              <p className="text-2xs text-mutedText">Average return per trade, before costs.</p>
             </div>
 
             {/* Avg Win % */}
@@ -360,7 +360,7 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-positive">
                 {report.metrics.avg_win_pct === null ? "—" : `+${report.metrics.avg_win_pct}%`}
               </div>
-              <p className="text-[11px] text-mutedText">Average return on winning trades.</p>
+              <p className="text-2xs text-mutedText">Average return on winning trades.</p>
             </div>
 
             {/* Avg Loss % */}
@@ -369,14 +369,14 @@ export default function BehaviorPage() {
               <div className="font-heading font-bold text-2xl text-negative">
                 {report.metrics.avg_loss_pct === null ? "—" : `-${report.metrics.avg_loss_pct}%`}
               </div>
-              <p className="text-[11px] text-mutedText">Average return on losing trades.</p>
+              <p className="text-2xs text-mutedText">Average return on losing trades.</p>
             </div>
           </div>
 
           {/* Diagnostic Flags List */}
           <div className="border border-border bg-surface rounded-card p-6 space-y-3">
             <h4 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary" />
+              <ShieldCheck className="w-4 h-4 text-accent" />
               Behavioral Diagnostic Summary Flags
             </h4>
             <div className="space-y-2">

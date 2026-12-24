@@ -90,7 +90,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
   if (loading) {
     return (
       <div className="w-full h-48 border border-border bg-surface rounded-card flex items-center justify-center text-mutedText text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         <span>Loading Shareholding Pattern…</span>
       </div>
     );
@@ -103,7 +103,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
       <div className="border border-border bg-surface rounded-card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-            <Users className="w-4 h-4 text-primary" />
+            <Users className="w-4 h-4 text-accent" />
             Shareholding Pattern
           </h3>
         </div>
@@ -115,7 +115,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
               href={`https://www.nseindia.com/get-quotes/equity?symbol=${symbol}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
+              className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
             >
               View on NSE India <ExternalLink className="w-3 h-3" />
             </a>
@@ -145,7 +145,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-border">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <Users className="w-4 h-4 text-primary" />
+          <Users className="w-4 h-4 text-accent" />
           Shareholding Pattern
         </h3>
 
@@ -173,7 +173,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
                 className="w-2.5 h-2.5 rounded-full inline-block flex-shrink-0"
                 style={{ backgroundColor: CATEGORY_COLORS[b.category] }}
               />
-              <span className="text-[10px] text-mutedText font-semibold uppercase tracking-wide">
+              <span className="text-2xs text-mutedText font-semibold ">
                 {b.category}
               </span>
             </div>
@@ -224,7 +224,7 @@ export const ShareholdingChart: React.FC<ShareholdingChartProps> = ({ ticker }) 
         </div>
       )}
 
-      <p className="px-6 py-2 border-t border-border/50 text-[10px] text-mutedText">
+      <p className="px-6 py-2 border-t border-border/50 text-2xs text-mutedText">
         From the shareholding files the company submits to the NSE. FII = foreign funds, DII = Indian funds, insurers and banks.
       </p>
     </div>

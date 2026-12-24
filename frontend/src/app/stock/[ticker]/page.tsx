@@ -25,12 +25,7 @@ import StockSignalCard from "@/components/StockSignalCard";
 import VerdictCard from "@/components/VerdictCard";
 import NewsAndFilings from "@/components/NewsAndFilings";
 import BalanceSheetAnalysis from "@/components/BalanceSheetAnalysis";
-import {
-  CheckCircle2, XCircle, Clock, TrendingUp, TrendingDown,
-  FileText, AlertCircle, Share2, Globe, Building2,
-  ArrowUpRight, ArrowDownRight, ChevronDown, ChevronUp, Info,
-  BookmarkPlus, BookmarkCheck,
-} from "lucide-react";
+import { AlertCircle, BookmarkCheck, BookmarkPlus, FileText, Share2 } from "lucide-react";
 
 interface CompanyProfile {
   ticker: string;
@@ -72,18 +67,24 @@ interface CompanyProfile {
   delayed_badge: boolean;
 }
 
-// ── Ratio tile helper ──────────────────────────────────────────
-function RatioTile({
-  label, value, colorClass = "text-neutralText", subtitle,
-}: { label: string; value: string; colorClass?: string; subtitle?: string }) {
+function Figure({ label, value, note }: { label: string; value: string | null; note?: string }) {
   return (
-    <div className="bg-surface border border-border rounded-card p-3.5 space-y-0.5 hover:border-primary/30 transition-colors">
-      <div className="text-[10px] uppercase font-semibold text-mutedText tracking-wide">{label}</div>
-      <div className={`font-heading font-bold text-base ${colorClass}`}>{value}</div>
-      {subtitle && <div className="text-[9px] text-mutedText">{subtitle}</div>}
+    <div>
+      <dt className="text-xs text-mutedText">{label}</dt>
+      <dd className="text-base font-semibold text-neutralText">{value ?? "—"}{note && <span className="block text-xs font-normal text-mutedText">{note}</span>}</dd>
     </div>
   );
 }
+
+const GROUPS = [
+  { label: "Overview", tabs: [["overview", "Overview"]] },
+  { label: "News", tabs: [["news", "News and filings"], ["research", "Research digest"]] },
+  { label: "Financials", tabs: [["financials", "Yearly accounts"], ["quarterly", "Quarterly"], ["balance-sheet", "Balance sheet"], ["ratios", "Key ratios"]] },
+  { label: "Valuation", tabs: [["valuation", "Fair value"], ["growth", "Growth and forecasts"], ["peers", "Peers"]] },
+  { label: "Business", tabs: [["supply-chain", "Supply chain"], ["shareholding", "Shareholding"], ["forensic", "Accounting risk"]] },
+];
+const PANEL = "bg-surface border border-border rounded-card p-4 md:p-5";
+const ACTION = "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-medium text-neutralText hover:border-accent transition-colors";
 
 function fmtNum(val: number | null | undefined, suffix = ""): string {
   if (val == null) return "N/A";
@@ -106,6 +107,7 @@ export default function StockDashboardPage() {
   const [copySuccess, setCopySuccess] = useState(false);
   const [memoExportSuccess, setMemoExportSuccess] = useState(false);
   const [watchlistSuccess, setWatchlistSuccess] = useState(false);
+  const [watchlistFailed, setWatchlistFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("overview");
@@ -138,12 +140,13 @@ export default function StockDashboardPage() {
   };
 
   const handleAddToWatchlist = async () => {
+    setWatchlistFailed(false);
     try {
       await api.post("/api/watchlist/item", { ticker });
       setWatchlistSuccess(true);
       setTimeout(() => setWatchlistSuccess(false), 2500);
     } catch (err) {
-      // Silently fail — watchlist may be unavailable
+      setWatchlistFailed(true);
       console.warn("Watchlist add failed", err);
     }
   };
@@ -154,8 +157,8 @@ export default function StockDashboardPage() {
     const f = company.fundamentals;
     const p = company.pros_cons;
 
-    const memoContent = `# Institutional Equity Investment Memo: ${company.name} (${ticker})
-*Generated via Nivesh Quantitative Research Platform — ${new Date().toLocaleDateString("en-IN")}*
+    const memoContent = `# Research memo: ${company.name} (${ticker})
+*Made by Nivesh on ${new Date().toLocaleDateString("en-IN")}*
 
 ## 1. Executive Summary & Market Snapshot
 - **Symbol:** ${ticker} (NSE)
@@ -242,7 +245,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
         <p className="text-xs text-mutedText">
           Try common NSE symbols like{" "}
           {["RELIANCE.NS", "TCS.NS", "INFY.NS", "HDFCBANK.NS"].map((t) => (
-            <a key={t} href={`/stock/${t}`} className="text-primary hover:underline mx-1">{t}</a>
+            <a key={t} href={`/stock/${t}`} className="text-accent hover:underline mx-1">{t}</a>
           ))}
         </p>
         <button
@@ -258,322 +261,122 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
   const { fundamentals, pros_cons } = company;
   const isPositive = fundamentals.day_change >= 0;
 
-  const TABS = [
-    { id: "overview", label: "Overview" },
-    { id: "news", label: "News & Filings" },
-    { id: "balance-sheet", label: "Balance Sheet" },
-    { id: "growth", label: "Growth & Forecasts" },
-    { id: "financials", label: "Financials" },
-    { id: "quarterly", label: "Quarterly" },
-    { id: "ratios", label: "Key Ratios" },
-    { id: "valuation", label: "Valuation" },
-    { id: "supply-chain", label: "Supply Chain" },
-    { id: "forensic", label: "Forensic Risk" },
-    { id: "shareholding", label: "Shareholding" },
-    { id: "research", label: "Research Digest" },
-  ];
+  const f = fundamentals;
+  const times = (v: number | null | undefined) => (v == null ? null : `${v}×`);
+  const percent = (v: number | null | undefined) => (v == null ? null : `${v}%`);
+  const price = (v: number | null | undefined) => (v == null ? null : `₹${v.toLocaleString("en-IN")}`);
+  const group = GROUPS.find((g) => g.tabs.some(([id]) => id === activeTab)) ?? GROUPS[0];
+  const flags = [["Strengths", pros_cons.pros], ["Concerns", pros_cons.cons]] as const;
 
   return (
-    <div className="space-y-5">
-
-      {/* ── TOP HEADER CARD ──────────────────────────────── */}
-      <div className="bg-surface border border-border rounded-card p-5">
+    <div className="space-y-6">
+      <header className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          {/* Left: Name + meta */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="font-heading font-bold text-2xl md:text-3xl text-neutralText">
-                {company.name}
-              </h1>
-              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-bg text-mutedText border border-border">
-                {ticker.replace(".NS", "").replace(".BO", "")}
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                NSE
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-mutedText">
-              <span className="flex items-center gap-1">
-                <Building2 className="w-3 h-3" />
-                {company.sector}
-              </span>
-              <span className="text-border">·</span>
-              <span>{company.industry}</span>
-              {company.isin && (
-                <>
-                  <span className="text-border">·</span>
-                  <span className="font-mono">{company.isin}</span>
-                </>
-              )}
-              {company.website && (
-                <>
-                  <span className="text-border">·</span>
-                  <a
-                    href={company.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline flex items-center gap-0.5"
-                  >
-                    <Globe className="w-3 h-3" /> Website
-                  </a>
-                </>
-              )}
-            </div>
-
-            {/* About — expandable */}
-            {company.about && (
-              <div className="mt-2 text-xs text-mutedText leading-relaxed max-w-2xl">
-                <p className={aboutExpanded ? "" : "line-clamp-2"}>
-                  {company.about}
-                </p>
-                {company.about.length > 200 && (
-                  <button
-                    onClick={() => setAboutExpanded((x) => !x)}
-                    className="text-primary hover:underline flex items-center gap-0.5 mt-0.5 font-medium"
-                  >
-                    {aboutExpanded ? (
-                      <><ChevronUp className="w-3 h-3" /> Show less</>
-                    ) : (
-                      <><ChevronDown className="w-3 h-3" /> Read more</>
-                    )}
-                  </button>
-                )}
-              </div>
-            )}
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-bold text-2xl md:text-3xl text-neutralText">{company.name}</h1>
+            <p className="flex flex-wrap gap-x-3 text-sm text-mutedText">
+              <span className="font-medium text-neutralText">{ticker.replace(".NS", "").replace(".BO", "")}</span>
+              <span>{company.industry || company.sector}</span>
+              {company.website && <a href={company.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">Website</a>}
+            </p>
           </div>
-
-          {/* Right: Price + actions */}
-          <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
-            <div className="flex items-baseline gap-2">
-              <span className="font-heading font-bold text-3xl text-neutralText">
-                ₹{fundamentals.current_price.toLocaleString("en-IN")}
-              </span>
-              <span
-                className={`inline-flex items-center gap-0.5 font-semibold text-sm px-2 py-0.5 rounded ${
-                  isPositive ? "bg-positive/10 text-positive" : "bg-negative/10 text-negative"
-                }`}
-              >
-                {isPositive ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
-                {isPositive ? "+" : ""}
-                {fundamentals.day_change} ({isPositive ? "+" : ""}
-                {fundamentals.day_change_pct}%)
-              </span>
-            </div>
-
-            {/* Market Cap */}
-            {fundamentals.market_cap_cr > 0 && (
-              <div className="text-xs text-mutedText">
-                Mkt Cap: <span className="text-neutralText font-semibold">{fmtCrore(fundamentals.market_cap_cr)}</span>
-              </div>
-            )}
-
-            {/* 52-Week Range Progress Bar */}
-            {fundamentals.week_low_52 && fundamentals.week_high_52 && fundamentals.current_price > 0 && (
-              <div className="w-full max-w-xs space-y-1">
-                <div className="flex justify-between text-[10px] text-mutedText">
-                  <span>52W Low ₹{fundamentals.week_low_52}</span>
-                  <span>52W High ₹{fundamentals.week_high_52}</span>
-                </div>
-                <div className="relative h-1.5 bg-bg rounded-full border border-border/60 overflow-hidden">
-                  <div
-                    className="absolute left-0 top-0 h-full rounded-full bg-gradient-to-r from-negative via-secondary to-positive"
-                    style={{
-                      width: `${Math.min(100, Math.max(0,
-                        ((fundamentals.current_price - fundamentals.week_low_52) /
-                        (fundamentals.week_high_52 - fundamentals.week_low_52)) * 100
-                      ))}%`
-                    }}
-                  />
-                </div>
-                <div className="text-[10px] text-mutedText text-center">
-                  {(((fundamentals.current_price - fundamentals.week_low_52) / (fundamentals.week_high_52 - fundamentals.week_low_52)) * 100).toFixed(0)}% from 52W low
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              <button
-                onClick={handleAddToWatchlist}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all ${
-                  watchlistSuccess
-                    ? "bg-positive/20 border-positive/40 text-positive"
-                    : "bg-bg border-border text-mutedText hover:border-primary/50 hover:text-primary"
-                }`}
-                title="Add to Watchlist"
-              >
-                {watchlistSuccess ? <BookmarkCheck className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
-                {watchlistSuccess ? "Added!" : "Watchlist"}
-              </button>
-
-              <button
-                onClick={handleExportMemo}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary/10 border border-primary/30 text-positive hover:bg-primary/20 transition-all text-xs font-semibold"
-                title="Download 1-Click Institutional Markdown Research Memo for Notion / Obsidian"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                {memoExportSuccess ? (
-                  <span className="text-positive font-bold">Memo Exported!</span>
-                ) : (
-                  "Export Memo (.md)"
-                )}
-              </button>
-
-              <button
-                onClick={handleShareReportCard}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border text-mutedText hover:text-neutralText hover:border-primary/50 transition-all text-xs relative"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                {copySuccess ? (
-                  <span className="text-positive font-semibold">Link Copied!</span>
-                ) : (
-                  "Share"
-                )}
-              </button>
-
-              <span className="inline-flex items-center gap-1 text-xs text-mutedText bg-bg px-2.5 py-1 rounded-full border border-border">
-                <Clock className="w-3.5 h-3.5 text-secondary" /> ~15 min delay
-              </span>
-            </div>
+          <div className="md:text-right shrink-0">
+            <p className="font-bold text-3xl text-neutralText">₹{f.current_price.toLocaleString("en-IN")}</p>
+            <p className={`text-sm font-medium ${isPositive ? "text-positive" : "text-negative"}`}>
+              {isPositive ? "+" : ""}{f.day_change} ({isPositive ? "+" : ""}{f.day_change_pct}%) today
+            </p>
+            <p className="text-xs text-mutedText">About 15 minutes behind</p>
           </div>
         </div>
-      </div>
-
-      {/* ── KEY RATIOS GRID (expanded) ────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2.5">
-        <RatioTile label="P/E Ratio" value={fundamentals.pe != null ? `${fundamentals.pe}x` : "N/A"} />
-        <RatioTile label="P/B Ratio" value={fundamentals.pb != null ? `${fundamentals.pb}x` : "N/A"} />
-        <RatioTile label="EPS" value={fundamentals.eps != null ? `₹${fundamentals.eps}` : "N/A"} />
-        <RatioTile label="Book Value" value={fundamentals.book_value != null ? `₹${fundamentals.book_value}` : "N/A"} />
-        <RatioTile label="Face Value" value={fundamentals.face_value != null ? `₹${fundamentals.face_value}` : "N/A"} />
-        <RatioTile
-          label="52W High / Low"
-          value={
-            fundamentals.week_high_52 && fundamentals.week_low_52
-              ? `₹${fundamentals.week_high_52} / ₹${fundamentals.week_low_52}`
-              : "N/A"
-          }
-          subtitle={
-            fundamentals.week_high_52 && fundamentals.current_price
-              ? `${(((fundamentals.current_price - fundamentals.week_high_52) / fundamentals.week_high_52) * 100).toFixed(1)}% from high`
-              : undefined
-          }
-        />
-        <RatioTile label="ROE" value={fundamentals.roe != null ? `${fundamentals.roe}%` : "N/A"}
-          colorClass={fundamentals.roe != null ? (fundamentals.roe > 15 ? "text-positive" : fundamentals.roe < 8 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
-        <RatioTile label="ROCE" value={fundamentals.roce != null ? `${fundamentals.roce}%` : "N/A"}
-          colorClass={fundamentals.roce != null ? (fundamentals.roce > 15 ? "text-positive" : fundamentals.roce < 8 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
-        <RatioTile label="Debt / Equity"
-          value={fundamentals.debt_equity != null ? `${fundamentals.debt_equity}x` : "N/A"}
-          colorClass={fundamentals.debt_equity != null ? (fundamentals.debt_equity < 0.5 ? "text-positive" : fundamentals.debt_equity > 1.5 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
-        <RatioTile label="Div Yield" value={fundamentals.div_yield != null ? `${fundamentals.div_yield}%` : "N/A"}
-          colorClass={(fundamentals.div_yield ?? 0) > 3 ? "text-positive" : "text-neutralText"} />
-        <RatioTile label="Current Ratio"
-          value={fundamentals.current_ratio != null ? `${fundamentals.current_ratio}x` : "N/A"}
-          colorClass={fundamentals.current_ratio != null ? (fundamentals.current_ratio > 1.5 ? "text-positive" : fundamentals.current_ratio < 1.0 ? "text-negative" : "text-neutralText") : "text-mutedText"} />
-        <RatioTile label="Promoter %" value={fundamentals.promoter_holding != null ? `${fundamentals.promoter_holding}%` : "N/A"}
-          colorClass={fundamentals.promoter_holding != null ? (fundamentals.promoter_holding > 50 ? "text-positive" : "text-neutralText") : "text-mutedText"} />
-      </div>
-
-      <SnowflakeCard ticker={company.ticker} />
-
-      <div className="bg-surface border border-border rounded-card p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading font-bold text-base text-neutralText">Price Chart</h2>
-            <span className="text-xs px-2.5 py-1 rounded bg-primary/20 text-positive border border-primary/30 font-semibold">
-              Daily OHLCV
-            </span>
+        {company.about && (
+          <div className="text-sm text-mutedText max-w-3xl">
+            <p className={aboutExpanded ? "" : "line-clamp-2"}>{company.about}</p>
+            {company.about.length > 200 && <button onClick={() => setAboutExpanded((x) => !x)} aria-expanded={aboutExpanded} className="text-accent hover:underline">{aboutExpanded ? "Show less" : "Read more"}</button>}
           </div>
-          <StockChart ticker={company.ticker} />
-      </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button onClick={handleAddToWatchlist} className={ACTION}>
+            {watchlistSuccess ? <BookmarkCheck className="w-4 h-4 text-positive" /> : <BookmarkPlus className="w-4 h-4" />}
+            {watchlistFailed ? "Couldn't add it. Try again" : watchlistSuccess ? "Added" : "Add to watchlist"}
+          </button>
+          <button onClick={handleExportMemo} className={ACTION}><FileText className="w-4 h-4" />{memoExportSuccess ? "Downloaded and copied" : "Download memo"}</button>
+          <button onClick={handleShareReportCard} className={ACTION}><Share2 className="w-4 h-4" />{copySuccess ? "Link copied" : "Copy link"}</button>
+        </div>
+      </header>
 
-      {/* ── TAB NAVIGATION ───────────────────────────────── */}
-      <div className="bg-surface border border-border rounded-card overflow-hidden">
-        {/* Tab bar */}
-        <div className="flex overflow-x-auto border-b border-border scrollbar-hide">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-shrink-0 px-5 py-3.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-                activeTab === tab.id
-                  ? "border-primary text-positive bg-primary/5"
-                  : "border-transparent text-mutedText hover:text-neutralText hover:bg-bg/50"
-              }`}
-            >
-              {tab.label}
+      <div className="space-y-3">
+        <div role="tablist" aria-label="Sections" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
+          {GROUPS.map((g) => (
+            <button key={g.label} role="tab" aria-selected={g === group} onClick={() => setActiveTab(g.tabs[0][0])}
+              className={`shrink-0 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${g === group ? "border-accent text-neutralText" : "border-transparent text-mutedText hover:text-neutralText"}`}>
+              {g.label}
             </button>
           ))}
         </div>
+        {group.tabs.length > 1 && (
+          <div role="tablist" aria-label={group.label} className="flex flex-wrap gap-2">
+            {group.tabs.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={id === activeTab} onClick={() => setActiveTab(id)}
+                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${id === activeTab ? "bg-primary/25 text-neutralText font-medium" : "text-mutedText hover:text-neutralText"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-        {/* Tab content */}
-        <div className="p-5">
-          {activeTab === "overview" && (
-            <div className="space-y-5">
-              <VerdictCard ticker={company.ticker} />
-              <WhyMovingCard ticker={company.ticker} />
-              <StockSignalCard ticker={company.ticker} />
-              <StockExperts ticker={company.ticker} />
-              {/* Relative Strength vs Nifty */}
-              <RelativeStrengthCard
-                ticker={company.ticker}
-                price={fundamentals.current_price}
-                dayChangePct={fundamentals.day_change_pct}
-              />
-              {/* Pros & Cons */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-bg border border-border rounded-lg p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-positive">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <h3 className="font-heading font-bold text-sm text-neutralText">Strengths</h3>
+      {activeTab === "overview" ? (
+        <div className="space-y-6">
+          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-5">
+            <Figure label="Company value" value={f.market_cap_cr > 0 ? fmtCrore(f.market_cap_cr) : null} />
+            <Figure label="Price to profit (P/E)" value={times(f.pe)} />
+            <Figure label="Price to net worth (P/B)" value={times(f.pb)} />
+            <Figure label="Return on equity" value={percent(f.roe)} />
+            <Figure label="Return on capital" value={percent(f.roce)} />
+            <Figure label="Debt to equity" value={times(f.debt_equity)} />
+            <Figure label="Highest in a year" value={price(f.week_high_52)} note={f.week_high_52 ? `now ${((f.current_price / f.week_high_52 - 1) * 100).toFixed(1)}% from it` : undefined} />
+            <Figure label="Lowest in a year" value={price(f.week_low_52)} />
+            <Figure label="Profit per share" value={price(f.eps)} />
+            <Figure label="Dividend yield" value={percent(f.div_yield)} />
+            <Figure label="Current ratio" value={times(f.current_ratio)} />
+            <Figure label="Owned by promoters" value={percent(f.promoter_holding)} />
+          </dl>
+          <section className="bg-surface border border-border rounded-card p-5 space-y-4">
+            <h2 className="font-bold text-lg text-neutralText">Price</h2>
+            <StockChart ticker={company.ticker} />
+          </section>
+          <VerdictCard ticker={company.ticker} />
+          <StockSignalCard ticker={company.ticker} />
+          <WhyMovingCard ticker={company.ticker} />
+          <SnowflakeCard ticker={company.ticker} />
+          <StockExperts ticker={company.ticker} />
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium text-neutralText">More checks: trend and simple flags</summary>
+            <div className="mt-4 space-y-5">
+              <RelativeStrengthCard ticker={company.ticker} price={f.current_price} dayChangePct={f.day_change_pct} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {flags.map(([title, items]) => (
+                  <div key={title} className="space-y-2">
+                    <h3 className="font-semibold text-neutralText">{title}</h3>
+                    {items.length === 0 ? <p className="text-mutedText">None found.</p> : <ul className="list-disc pl-5 space-y-1 text-neutralText">{items.map((x) => <li key={x.text}>{x.text}</li>)}</ul>}
                   </div>
-                  {pros_cons.pros.length === 0 ? (
-                    <p className="text-xs text-mutedText italic">No strengths computed — data may be incomplete.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {pros_cons.pros.map((pro, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs text-neutralText">
-                          <span className="w-1.5 h-1.5 rounded-full bg-positive mt-1.5 shrink-0" />
-                          <span>{pro.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className="bg-bg border border-border rounded-lg p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-negative">
-                    <XCircle className="w-4 h-4" />
-                    <h3 className="font-heading font-bold text-sm text-neutralText">Caution Flags</h3>
-                  </div>
-                  {pros_cons.cons.length === 0 ? (
-                    <p className="text-xs text-mutedText italic">No caution flags triggered.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {pros_cons.cons.map((con, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs text-neutralText">
-                          <span className="w-1.5 h-1.5 rounded-full bg-negative mt-1.5 shrink-0" />
-                          <span>{con.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-              {/* Peer Comparison */}
-              <div className="pt-2 border-t border-border">
-                <PeerComparison currentTicker={company.ticker} />
+                ))}
               </div>
             </div>
-          )}
+          </details>
+        </div>
+      ) : (
+        <div>
+          {activeTab === "peers" && <PeerComparison currentTicker={company.ticker} />}
+          {activeTab === "news" && <div className={PANEL}><NewsAndFilings ticker={company.ticker} /></div>}
 
-          {activeTab === "news" && <NewsAndFilings ticker={company.ticker} />}
-
-          {activeTab === "balance-sheet" && <BalanceSheetAnalysis ticker={company.ticker} />}
+          {activeTab === "balance-sheet" && <div className={PANEL}><BalanceSheetAnalysis ticker={company.ticker} /></div>}
 
           {activeTab === "growth" && <GrowthForecastChart ticker={company.ticker} />}
 
           {activeTab === "financials" && (
             <div className="space-y-8">
-              <ProfitAnalysis ticker={company.ticker} />
+              <div className={PANEL}><ProfitAnalysis ticker={company.ticker} /></div>
               <FinancialStatements ticker={company.ticker} />
             </div>
           )}
@@ -590,7 +393,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
             </div>
           )}
 
-          {activeTab === "supply-chain" && <SupplyChainGraph ticker={company.ticker} />}
+          {activeTab === "supply-chain" && <div className={PANEL}><SupplyChainGraph ticker={company.ticker} /></div>}
 
           {activeTab === "forensic" && <ForensicRiskCard ticker={company.ticker} />}
 
@@ -598,7 +401,7 @@ Investors are advised to review the forensic risk metrics, PE/PB valuation bands
 
           {activeTab === "research" && <ResearchDigestCard ticker={company.ticker} />}
         </div>
-      </div>
+      )}
     </div>
   );
 }

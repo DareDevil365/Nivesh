@@ -69,7 +69,7 @@ def analyse(years: List[Dict[str, Any]], sector: str = "") -> List[Dict[str, str
     return found
 
 
-TABLE_FIELDS = ["revenue", "net_income", "operating_cash_flow", "free_cash_flow", "total_assets", "total_liabilities",
+TABLE_FIELDS = ["revenue", "pretax_income", "net_income", "interest", "depreciation", "operating_cash_flow", "free_cash_flow", "total_assets", "total_liabilities",
                 "equity", "current_assets", "current_liabilities", "receivables", "inventory"]
 
 
@@ -80,5 +80,5 @@ def table(years: List[Dict[str, Any]], rates: Dict[str, float]) -> List[Dict[str
         rate = rates.get(year["date"])
         if rate:
             rows.append({"date": year["date"], **{
-                f: None if year[f] is None else round(year[f] * rate / 1e7, 1) for f in TABLE_FIELDS}})
+                f: None if year.get(f) is None else round(year[f] * rate / 1e7, 1) for f in TABLE_FIELDS}})
     return rows

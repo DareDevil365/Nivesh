@@ -178,13 +178,13 @@ export default function ScreenerPage() {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading font-bold text-lg text-neutralText flex items-center gap-2">{rows.length.toLocaleString("en-IN")} stocks {loading && <Loader2 className="w-4 h-4 text-primary animate-spin" />}</h2>
+          <h2 className="font-heading font-bold text-lg text-neutralText flex items-center gap-2">{rows.length.toLocaleString("en-IN")} stocks {loading && <Loader2 className="w-4 h-4 text-accent animate-spin" />}</h2>
           <button onClick={exportCsv} disabled={!rows.length} className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border hover:border-primary/50 text-neutralText text-xs font-semibold disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Download as CSV</button>
         </div>
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         {!loading && !error && rows.length === 0 && <p className="text-sm text-mutedText">No stock meets all of these. Try loosening one.</p>}
         {rows.length > 0 && (
-          <div className="border border-border bg-surface rounded-card overflow-x-auto">
+          <div className="border border-border bg-surface rounded-card overflow-x-auto relative">
             <table className="w-full text-left text-xs min-w-[1000px]">
               <thead className="bg-bg text-mutedText border-b border-border">
                 <tr><th className="p-3 font-semibold">Company</th>{heading("current_price", "Price")}{heading("market_cap", "Size (₹ cr)")}{COLUMNS.map((c) => heading(c.key, c.label))}<th className="p-3"><span className="sr-only">Watch</span></th></tr>
@@ -192,7 +192,7 @@ export default function ScreenerPage() {
               <tbody className="divide-y divide-border/50 tabular-nums">
                 {sorted.slice((page - 1) * PAGE, page * PAGE).map((r) => (
                   <tr key={r.ticker} className="hover:bg-bg/40">
-                    <td className="p-3 max-w-[240px]"><Link href={`/stock/${encodeURIComponent(r.ticker)}`} className="block truncate font-semibold text-neutralText hover:text-positive">{r.name}</Link><span className="block truncate text-[11px] text-mutedText">{r.industry}</span></td>
+                    <td className="p-3 max-w-[240px]"><Link href={`/stock/${encodeURIComponent(r.ticker)}`} className="block truncate font-semibold text-neutralText hover:text-positive">{r.name}</Link><span className="block truncate text-2xs text-mutedText">{r.industry}</span></td>
                     <td className="p-3 text-right text-neutralText">{r.current_price === null ? "—" : rupees(r.current_price)}</td>
                     <td className="p-3 text-right text-neutralText">{crore(r.market_cap).toLocaleString("en-IN")}</td>
                     {COLUMNS.map((c) => <td key={c.key} className={`p-3 text-right ${typeof r[c.key] === "number" && (r[c.key] as number) < 0 ? "text-negative" : "text-neutralText"}`}>{r[c.key] === null ? "—" : `${r[c.key]}${c.unit ?? ""}`}</td>)}

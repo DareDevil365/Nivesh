@@ -7,7 +7,6 @@ import { EquityCurveChart } from "@/components/EquityCurveChart";
 import { api } from "@/lib/api";
 import { errorText } from "@/lib/research";
 import { 
-  BrainCircuit, 
   Play, 
   Sparkles, 
   TrendingUp, 
@@ -17,7 +16,6 @@ import {
   History,
   Sliders,
   FileSpreadsheet,
-  Zap
 } from "lucide-react";
 
 interface BacktestResults {
@@ -272,34 +270,20 @@ function BacktesterContent() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="border border-border bg-surface rounded-card p-6 relative overflow-hidden">
-        <div className="absolute right-4 top-4 opacity-10 pointer-events-none">
-          <BrainCircuit className="w-32 h-32 text-secondary" />
-        </div>
-        <div className="max-w-3xl space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/20 text-secondary text-xs font-semibold">
-            <Zap className="w-3.5 h-3.5" />
-            Deterministic Python Engine + Gemini 2.5 Flash Parsing
-          </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-neutralText">
-            Natural-Language & Guided Strategy Backtester
-          </h1>
-          <p className="text-sm text-mutedText leading-relaxed">
-            Test trading ideas on historical NSE data. Type your strategy in plain English or configure parameters below. Results run on pure vectorized Python math — zero LLM hallucination.
-          </p>
-        </div>
-      </div>
+      <header className="max-w-3xl space-y-2">
+        <h1 className="text-2xl md:text-3xl font-bold text-neutralText">Backtester</h1>
+        <p className="text-sm text-mutedText">Try a buying and selling rule on past NSE prices. Type it in plain words or fill in the form. A rule that worked in the past may not work again.</p>
+      </header>
 
       {/* Natural Language Prompt Card */}
       <div className="border border-border bg-surface rounded-card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-secondary" />
-            Describe Strategy in Plain English
+            Describe your rule
           </h3>
           {parseSource && (
-            <span className="text-xs px-2.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 font-medium">
+            <span className="text-xs px-2.5 py-0.5 rounded bg-primary/20 text-accent border border-primary/30 font-medium">
               Parsed via {parseSource}
             </span>
           )}
@@ -319,11 +303,11 @@ function BacktesterContent() {
             className="px-5 py-2.5 rounded-lg bg-secondary text-bg font-semibold text-sm hover:bg-secondary/90 transition-colors flex items-center justify-center gap-2 flex-shrink-0 disabled:opacity-50"
           >
             {isParsing ? (
-              <>Parsing Prompt...</>
+              <>Reading it…</>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                Parse to Form
+                Fill the form
               </>
             )}
           </button>
@@ -333,8 +317,8 @@ function BacktesterContent() {
       {/* Scenario Presets Library */}
       <div className="space-y-3">
         <h3 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
-          <History className="w-4 h-4 text-primary" />
-          Historical Crisis Presets Library
+          <History className="w-4 h-4 text-accent" />
+          Try it on a past crash
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {presets.map((p, idx) => (
@@ -344,14 +328,14 @@ function BacktesterContent() {
               className="text-left border border-border bg-surface hover:border-primary/50 p-3.5 rounded-lg transition-all group space-y-1"
             >
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-xs text-neutralText group-hover:text-primary transition-colors">
+                <span className="font-semibold text-xs text-neutralText group-hover:text-accent transition-colors">
                   {p.label}
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-bg text-mutedText">
+                <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-bg text-mutedText">
                   {p.ticker.replace(".NS", "")}
                 </span>
               </div>
-              <p className="text-[11px] text-mutedText">{p.desc}</p>
+              <p className="text-2xs text-mutedText">{p.desc}</p>
             </button>
           ))}
         </div>
@@ -361,8 +345,8 @@ function BacktesterContent() {
       <div className="border border-border bg-surface rounded-card p-6 space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-primary" />
-            Guided Builder Parameters
+            <Sliders className="w-4 h-4 text-accent" />
+            Your rule
           </h3>
           <span className="text-xs text-mutedText">Review or edit parsed form fields</span>
         </div>
@@ -383,7 +367,7 @@ function BacktesterContent() {
               openPage={false}
               onSelect={(selected) => setTicker(selected)}
             />
-            <span className="text-[10px] text-primary font-mono font-semibold">Active: {ticker}</span>
+            <span className="text-2xs text-accent font-mono font-semibold">Active: {ticker}</span>
           </div>
 
           {/* Initial Capital */}
@@ -507,7 +491,7 @@ function BacktesterContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-border/40">
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="space-y-1">
-              <span className="text-[10px] text-mutedText block">Start Date</span>
+              <span className="text-2xs text-mutedText block">Start Date</span>
               <input
                 type="date"
                 value={startDate}
@@ -517,7 +501,7 @@ function BacktesterContent() {
             </div>
             <span className="text-mutedText mt-4">to</span>
             <div className="space-y-1">
-              <span className="text-[10px] text-mutedText block">End Date</span>
+              <span className="text-2xs text-mutedText block">End Date</span>
               <input
                 type="date"
                 value={endDate}
@@ -557,42 +541,42 @@ function BacktesterContent() {
           {/* Results Summary Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">Total Return</span>
+              <span className="text-2xs text-mutedText block">Total Return</span>
               <span className={`font-heading font-bold text-lg ${results.total_return_pct >= 0 ? "text-positive" : "text-negative"}`}>
                 {results.total_return_pct >= 0 ? "+" : ""}{results.total_return_pct}%
               </span>
             </div>
 
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">CAGR</span>
+              <span className="text-2xs text-mutedText block">CAGR</span>
               <span className={`font-heading font-bold text-lg ${results.cagr >= 0 ? "text-positive" : "text-negative"}`}>
                 {results.cagr}%
               </span>
             </div>
 
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">Max Drawdown</span>
+              <span className="text-2xs text-mutedText block">Max Drawdown</span>
               <span className="font-heading font-bold text-lg text-negative">
                 -{results.max_drawdown_pct}%
               </span>
             </div>
 
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">Sharpe Ratio</span>
+              <span className="text-2xs text-mutedText block">Sharpe Ratio</span>
               <span className="font-heading font-bold text-lg text-secondary">
                 {results.sharpe_ratio}
               </span>
             </div>
 
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">Win Rate</span>
+              <span className="text-2xs text-mutedText block">Win Rate</span>
               <span className="font-heading font-bold text-lg text-neutralText">
                 {results.win_rate_pct}%
               </span>
             </div>
 
             <div className="border border-border bg-surface p-3.5 rounded-lg text-center">
-              <span className="text-[10px] text-mutedText uppercase tracking-wider block">Total Trades</span>
+              <span className="text-2xs text-mutedText block">Total Trades</span>
               <span className="font-heading font-bold text-lg text-neutralText">
                 {results.total_trades}
               </span>
@@ -606,13 +590,13 @@ function BacktesterContent() {
           <div className="border border-border bg-surface rounded-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="font-heading font-semibold text-sm text-neutralText flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-primary" />
+                <FileSpreadsheet className="w-4 h-4 text-accent" />
                 Detailed Trade Log ({results.trade_log.length} Executed Trades)
               </h4>
               {results.trade_log.length > 0 && (
                 <button
                   onClick={handleExportCSV}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-mutedText hover:text-primary hover:border-primary/50 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-mutedText hover:text-accent hover:border-primary/50 transition-colors"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   Export CSV
@@ -653,7 +637,7 @@ function BacktesterContent() {
                         </td>
                         <td className="p-2.5">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            className={`px-2 py-0.5 rounded text-2xs font-semibold ${
                               t.win ? "bg-positive/20 text-positive" : "bg-negative/20 text-negative"
                             }`}
                           >

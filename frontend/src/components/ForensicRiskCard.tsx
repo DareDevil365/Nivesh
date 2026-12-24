@@ -44,7 +44,7 @@ const BADGE_TONES: Record<string, string> = {
 };
 
 function badgeClass(status: string) {
-  return `text-[10px] px-2 py-0.5 rounded font-bold ${BADGE_TONES[status] ?? "bg-bg text-mutedText border border-border"}`;
+  return `text-2xs px-2 py-0.5 rounded font-bold ${BADGE_TONES[status] ?? "bg-bg text-mutedText border border-border"}`;
 }
 
 export default function ForensicRiskCard({ ticker }: { ticker: string }) {
@@ -69,7 +69,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
   if (loading) {
     return (
       <div className="h-44 border border-border bg-surface rounded-card flex items-center justify-center gap-2 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Analyzing Forensic Accounting & Solvency Risk…
       </div>
     );
@@ -84,7 +84,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           Forensic accounting scores require balance sheet and income statement data.
           This stock may have insufficient financial history available from the exchange provider.
         </p>
-        <p className="text-[11px] text-mutedText">
+        <p className="text-2xs text-mutedText">
           Try a large-cap stock like RELIANCE, TCS, or HDFCBANK for forensic analysis.
         </p>
       </div>
@@ -103,7 +103,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
             Forensic Accounting & Solvency Risk Engine
           </h3>
         </div>
-        <span className="text-[11px] text-mutedText bg-bg px-2.5 py-0.5 rounded border border-border">
+        <span className="text-2xs text-mutedText bg-bg px-2.5 py-0.5 rounded border border-border">
           {altman_z.as_of ? `Year ended ${altman_z.as_of}` : "Annual statements"}
         </span>
       </div>
@@ -113,7 +113,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
         {/* 1. Altman Z''-Score */}
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-semibold text-mutedText">Altman Z''-Score</span>
+            <span className="text-2xs font-semibold text-mutedText">Altman Z''-Score</span>
             <span
               className={badgeClass(altman_z.status)}
             >
@@ -123,7 +123,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           <div className="font-heading font-bold text-2xl text-neutralText">
             {altman_z.score ?? "N/A"}
           </div>
-          <p className="text-[11px] text-mutedText leading-snug">
+          <p className="text-2xs text-mutedText leading-snug">
             {altman_z.description}
           </p>
         </div>
@@ -131,7 +131,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
         {/* 2. Beneish M-Score */}
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-semibold text-mutedText">Beneish M-Score</span>
+            <span className="text-2xs font-semibold text-mutedText">Beneish M-Score</span>
             <span
               className={badgeClass(beneish_m.status)}
             >
@@ -141,7 +141,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           <div className="font-heading font-bold text-2xl text-neutralText">
             {beneish_m.score ?? "N/A"}
           </div>
-          <p className="text-[11px] text-mutedText leading-snug">
+          <p className="text-2xs text-mutedText leading-snug">
             {beneish_m.description}
           </p>
         </div>
@@ -149,15 +149,15 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
         {/* 3. Cash Conversion Cycle */}
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-semibold text-mutedText">Cash Conversion Cycle</span>
-            <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-primary/20 text-primary">
+            <span className="text-2xs font-semibold text-mutedText">Cash Conversion Cycle</span>
+            <span className="text-2xs px-2 py-0.5 rounded font-bold bg-primary/20 text-accent">
               Working Capital
             </span>
           </div>
           <div className="font-heading font-bold text-2xl text-neutralText">
             {cash_conversion_cycle.available ? `${cash_conversion_cycle.ccc_days} Days` : "N/A"}
           </div>
-          <p className="text-[11px] text-mutedText leading-snug">
+          <p className="text-2xs text-mutedText leading-snug">
             {cash_conversion_cycle.available
               ? `Inventory ${cash_conversion_cycle.dio_days}d + receivables ${cash_conversion_cycle.dso_days}d - payables ${cash_conversion_cycle.dpo_days}d`
               : cash_conversion_cycle.description}
@@ -167,7 +167,7 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
         {/* 4. Promoter Pledge Check */}
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-semibold text-mutedText">Promoter Pledge</span>
+            <span className="text-2xs font-semibold text-mutedText">Promoter Pledge</span>
             <span
               className={badgeClass(promoter_pledge.status)}
             >
@@ -177,13 +177,13 @@ export default function ForensicRiskCard({ ticker }: { ticker: string }) {
           <div className="font-heading font-bold text-2xl text-neutralText">
             {promoter_pledge.pledged_pct === null ? "N/A" : `${promoter_pledge.pledged_pct}%`}
           </div>
-          <p className="text-[11px] text-mutedText leading-snug">
+          <p className="text-2xs text-mutedText leading-snug">
             {promoter_pledge.description}
           </p>
         </div>
       </div>
 
-      <div className="px-6 py-2.5 text-[10px] text-mutedText flex items-center gap-1.5 bg-bg/50">
+      <div className="px-6 py-2.5 text-2xs text-mutedText flex items-center gap-1.5 bg-bg/50">
         <Info className="w-3.5 h-3.5 text-secondary flex-shrink-0" />
         <span>
           From the latest annual statements. Altman Z'' above 2.6 is safe, below 1.1 is distress. A Beneish M-Score above -1.78 is flagged for a closer look.

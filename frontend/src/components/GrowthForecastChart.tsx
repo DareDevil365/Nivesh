@@ -105,7 +105,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
   if (loading) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 flex items-center justify-center gap-2 h-48 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Loading Growth Trajectory…
       </div>
     );
@@ -115,7 +115,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-primary" />
+          <TrendingUp className="w-4 h-4 text-accent" />
           Earnings & Revenue Growth Trajectory
         </h3>
         <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
@@ -167,38 +167,38 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-border">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-primary" />
+          <TrendingUp className="w-4 h-4 text-accent" />
           Revenue & Earnings Growth Trajectory
         </h3>
-        <span className="text-xs px-2.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-semibold">
-          Institutional Growth Projection
+        <span className="text-xs px-2.5 py-0.5 rounded bg-primary/10 text-accent border border-primary/20 font-semibold">
+          A projection, not a forecast to rely on
         </span>
       </div>
 
       {/* Benchmark comparison bars */}
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border border-b border-border">
         <div className="p-4 space-y-1.5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">Revenue CAGR (Historical)</div>
+          <div className="text-2xs text-mutedText font-semibold">Revenue CAGR (Historical)</div>
           <div className="font-heading font-bold text-xl text-positive">
             {companyRevG != null ? (companyRevG > 0 ? `+${companyRevG}%` : `${companyRevG}%`) : "N/A"}
           </div>
-          <div className="text-[10px] text-mutedText">
+          <div className="text-2xs text-mutedText">
             Compound annual growth rate from financials
           </div>
         </div>
 
         <div className="p-4 space-y-1.5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">Earnings CAGR (Historical)</div>
+          <div className="text-2xs text-mutedText font-semibold">Earnings CAGR (Historical)</div>
           <div className="font-heading font-bold text-xl text-secondary">
             {companyNetG != null ? (companyNetG > 0 ? `+${companyNetG}%` : `${companyNetG}%`) : "N/A"}
           </div>
-          <div className="text-[10px] text-mutedText">
+          <div className="text-2xs text-mutedText">
             Net profit compound annual growth rate
           </div>
         </div>
 
         <div className="p-4 space-y-1.5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">Revenue vs Earnings</div>
+          <div className="text-2xs text-mutedText font-semibold">Revenue vs Earnings</div>
           <div className="font-heading font-bold text-xl text-neutralText flex items-center justify-center gap-1">
             <Sparkles className="w-4 h-4 text-amber-400" />
             {companyRevG != null && companyNetG != null
@@ -206,7 +206,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
               : "Data Limited"
             }
           </div>
-          <div className="text-[10px] text-mutedText font-semibold">
+          <div className="text-2xs text-mutedText font-semibold">
             {companyRevG != null && companyNetG != null
               ? companyNetG > companyRevG
                 ? `Earnings grow faster by +${(companyNetG - companyRevG).toFixed(1)}%`
@@ -221,7 +221,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
 
       {/* Stale forecast warning */}
       {isForecastStale && (
-        <div className="mx-6 mb-0 mt-3 flex items-start gap-2 p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-[11px] text-amber-400">
+        <div className="mx-6 mb-0 mt-3 flex items-start gap-2 p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-2xs text-amber-400">
           <span className="font-semibold shrink-0">⚠ Note:</span>
           <span>Financial data may be up to 1–2 years old. Estimate projections shown may overlap with actual reported quarters. Verify against latest exchange filings.</span>
         </div>
@@ -268,7 +268,7 @@ export default function GrowthForecastChart({ ticker }: GrowthForecastChartProps
         </div>
       </div>
 
-      <div className="px-6 py-2.5 border-t border-border/50 text-[10px] text-mutedText flex items-center justify-between">
+      <div className="px-6 py-2.5 border-t border-border/50 text-2xs text-mutedText flex items-center justify-between">
         <span>Historical financials in ₹ Crores. Estimates extrapolated from historical CAGR — not analyst forecasts. Source: Exchange data via yfinance.</span>
         <span className="text-amber-400 shrink-0 ml-2">Exchange data · No AI estimates</span>
       </div>

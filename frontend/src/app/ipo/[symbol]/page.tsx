@@ -269,7 +269,7 @@ function IpoResearch() {
       {error && <p role="alert" className="text-sm text-negative">{error}</p>}
       {!error && !ready && (
         <p className="flex items-center gap-2 text-sm text-mutedText">
-          {data?.status !== "unavailable" && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
+          {data?.status !== "unavailable" && <Loader2 className="w-4 h-4 animate-spin text-accent" />}
           {data?.status === "unavailable" ? data.message : data ? "Reading the prospectus, usually 400 to 600 pages. The first time takes a minute or two, then it is saved." : "Loading…"}
         </p>
       )}

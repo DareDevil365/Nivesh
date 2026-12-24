@@ -166,9 +166,9 @@ export function StockExperts({ ticker }: { ticker: string }) {
   const c = data?.consensus;
   const nothing = data && !c && !data.calls.length && !data.articles.length && !data.week;
   return (
-    <section className="bg-bg border border-border rounded-lg p-4 space-y-4">
+    <section className="bg-surface border border-border rounded-card p-5 space-y-4">
       <div>
-        <h3 className="font-heading font-bold text-sm text-neutralText">What experts say about it</h3>
+        <h2 className="font-bold text-lg text-neutralText">What experts say about it</h2>
         <p className="text-xs text-mutedText mt-0.5">Published opinions, not this app&apos;s signals. Brokerages say buy far more often than sell. <Link href="/experts" className="text-positive hover:underline">See how past calls did</Link>.</p>
       </div>
       {!data && <p className="text-xs text-mutedText">{error ?? "Looking for published views…"}</p>}

@@ -215,7 +215,7 @@ export default function StockChart({ ticker, bars: initialBars }: StockChartProp
 
         {/* Overlay toggles */}
         <div className="flex items-center gap-1.5">
-          <span className="text-mutedText font-medium text-[10px] mr-0.5">Overlays:</span>
+          <span className="text-mutedText font-medium text-2xs mr-0.5">Overlays:</span>
           {[
             { label: "SMA 20", active: showSMA20, toggle: () => setShowSMA20(!showSMA20), activeClass: "bg-amber-500/20 text-amber-400 border-amber-500/40" },
             { label: "SMA 50", active: showSMA50, toggle: () => setShowSMA50(!showSMA50), activeClass: "bg-blue-500/20 text-blue-400 border-blue-500/40" },
@@ -225,7 +225,7 @@ export default function StockChart({ ticker, bars: initialBars }: StockChartProp
             <button
               key={label}
               onClick={toggle}
-              className={`px-2 py-0.5 rounded border text-[10px] font-semibold transition-colors ${
+              className={`px-2 py-0.5 rounded border text-2xs font-semibold transition-colors ${
                 active
                   ? activeClass
                   : "bg-bg text-mutedText border-border hover:text-neutralText"
@@ -241,7 +241,7 @@ export default function StockChart({ ticker, bars: initialBars }: StockChartProp
       <div className="relative w-full rounded-lg overflow-hidden">
         {loading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg/70 rounded-lg">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <Loader2 className="w-5 h-5 animate-spin text-accent" />
           </div>
         )}
         {!loading && (bars.length === 0 || chartError) ? (

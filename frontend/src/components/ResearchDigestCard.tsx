@@ -83,7 +83,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
   if (loading) {
     return (
       <div className="h-48 bg-surface border border-border rounded-card flex items-center justify-center gap-2 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Loading Research Digest…
       </div>
     );
@@ -109,7 +109,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
           <ShieldCheck className="w-4 h-4 text-positive" />
           <h4 className="font-heading font-bold text-sm text-neutralText">
             Fundamental Flags
-            <span className="ml-2 text-[10px] font-normal text-mutedText">
+            <span className="ml-2 text-2xs font-normal text-mutedText">
               (computed from exchange data — no AI guesswork)
             </span>
           </h4>
@@ -157,7 +157,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
                 </li>
               ))}
             </ul>
-            <div className="pt-2 border-t border-border flex items-center justify-between text-[11px]">
+            <div className="pt-2 border-t border-border flex items-center justify-between text-2xs">
               <span className="text-mutedText">Based on official exchange transcripts</span>
               <a
                 href={concall_digest.source_url}
@@ -180,7 +180,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
                 href={official_exchange_filings_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
               >
                 View NSE Filings <ExternalLink className="w-3 h-3" />
               </a>
@@ -189,7 +189,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
                 href={bse_announcements_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-accent hover:underline font-semibold"
               >
                 BSE Announcements <ExternalLink className="w-3 h-3" />
               </a>
@@ -205,7 +205,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             <Brain className="w-4 h-4 text-purple-400" />
             <h4 className="font-heading font-bold text-sm text-neutralText">
               AI-Derived Flags
-              <span className="ml-2 text-[10px] font-normal text-mutedText">
+              <span className="ml-2 text-2xs font-normal text-mutedText">
                 (extracted from company documents)
               </span>
             </h4>
@@ -221,7 +221,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
       {/* ── Official Filings Links ── */}
       <div className="bg-surface border border-border rounded-card p-5 space-y-3">
         <h4 className="font-heading font-bold text-sm text-neutralText flex items-center gap-2">
-          <FileText className="w-4 h-4 text-primary" />
+          <FileText className="w-4 h-4 text-accent" />
           Official Exchange Filings
         </h4>
         <p className="text-xs text-mutedText leading-relaxed">
@@ -233,7 +233,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             href={official_exchange_filings_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-primary/40 text-accent hover:bg-primary/10 transition-colors"
           >
             NSE India <ExternalLink className="w-3 h-3" />
           </a>
@@ -241,7 +241,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             href={bse_announcements_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-mutedText hover:border-primary/40 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-mutedText hover:border-primary/40 hover:text-accent transition-colors"
           >
             BSE India <ExternalLink className="w-3 h-3" />
           </a>
@@ -249,7 +249,7 @@ export default function ResearchDigestCard({ ticker }: ResearchDigestCardProps) 
             href={`https://www.nseindia.com/companies-listing/corporate-filings-announcements?symbol=${symbol_bare}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-mutedText hover:border-primary/40 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-mutedText hover:border-primary/40 hover:text-accent transition-colors"
           >
             NSE Disclosures <ExternalLink className="w-3 h-3" />
           </a>

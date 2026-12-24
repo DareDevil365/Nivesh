@@ -49,7 +49,7 @@ export default function ValuationBandsChart({ ticker }: { ticker: string }) {
   if (loading) {
     return (
       <div className="h-44 border border-border bg-surface rounded-card flex items-center justify-center gap-2 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Calculating Historical Valuation Bands…
       </div>
     );
@@ -64,7 +64,7 @@ export default function ValuationBandsChart({ ticker }: { ticker: string }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-primary" />
+            <TrendingUp className="w-4 h-4 text-accent" />
             {bands ? `${bands.years}-Year ` : ""}Historical Valuation Bands
           </h3>
           <p className="text-xs text-mutedText mt-0.5">
@@ -100,28 +100,28 @@ export default function ValuationBandsChart({ ticker }: { ticker: string }) {
       ) : (
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3 rounded-lg border border-negative/30 bg-negative/5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">+2SD</div>
+          <div className="text-2xs text-mutedText font-semibold">+2SD</div>
           <div className="font-heading font-bold text-lg text-negative">{multiple(bands.plus_2sd)}</div>
         </div>
 
         <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">+1SD</div>
+          <div className="text-2xs text-mutedText font-semibold">+1SD</div>
           <div className="font-heading font-bold text-lg text-amber-400">{multiple(bands.plus_1sd)}</div>
         </div>
 
         <div className="p-3 rounded-lg border border-primary/40 bg-primary/10 text-center ring-2 ring-primary/40">
-          <div className="text-[10px] text-primary uppercase font-bold">Median</div>
+          <div className="text-2xs text-accent font-bold">Median</div>
           <div className="font-heading font-bold text-xl text-positive">{bands.median}x</div>
-          <div className="text-[9px] text-mutedText">Current: {bands.current}x</div>
+          <div className="text-2xs text-mutedText">Current: {bands.current}x</div>
         </div>
 
         <div className="p-3 rounded-lg border border-secondary/30 bg-secondary/5 text-center">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">-1SD</div>
+          <div className="text-2xs text-mutedText font-semibold">-1SD</div>
           <div className="font-heading font-bold text-lg text-secondary">{multiple(bands.minus_1sd)}</div>
         </div>
 
         <div className="p-3 rounded-lg border border-positive/30 bg-positive/5 text-center col-span-2 sm:col-span-1">
-          <div className="text-[10px] text-mutedText uppercase font-semibold">-2SD</div>
+          <div className="text-2xs text-mutedText font-semibold">-2SD</div>
           <div className="font-heading font-bold text-lg text-positive">{multiple(bands.minus_2sd)}</div>
         </div>
       </div>

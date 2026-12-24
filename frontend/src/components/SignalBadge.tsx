@@ -11,5 +11,5 @@ const STYLES: Record<Action, { label: string; className: string }> = {
 
 export default function SignalBadge({ action }: { action: Action }) {
   const { label, className } = STYLES[action];
-  return <span className={`inline-block whitespace-nowrap text-[11px] font-bold px-2 py-0.5 rounded border ${className}`}>{label}</span>;
+  return <span className={`inline-block whitespace-nowrap text-2xs font-bold px-2 py-0.5 rounded border ${className}`}>{label}</span>;
 }

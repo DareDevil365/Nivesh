@@ -75,7 +75,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
   if (loading) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 flex items-center justify-center gap-2 h-48 text-mutedText text-sm">
-        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+        <Loader2 className="w-4 h-4 animate-spin text-accent" />
         Loading Quarterly Results…
       </div>
     );
@@ -85,7 +85,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
     return (
       <div className="border border-border bg-surface rounded-card p-6 space-y-3">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-primary" />
+          <BarChart3 className="w-4 h-4 text-accent" />
           Quarterly Results
         </h3>
         <div className="flex items-start gap-2 p-4 bg-bg rounded-lg border border-border/60 text-xs text-mutedText">
@@ -112,11 +112,11 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <h3 className="font-heading font-semibold text-base text-neutralText flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-primary" />
+          <BarChart3 className="w-4 h-4 text-accent" />
           Quarterly Results
           <span className="text-xs text-mutedText font-normal ml-1">(₹ Crores)</span>
         </h3>
-        <span className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-semibold">
+        <span className="text-2xs px-2 py-0.5 rounded bg-primary/10 text-accent border border-primary/20 font-semibold">
           Last {displayCols} Quarters
         </span>
       </div>
@@ -182,7 +182,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
                       >
                         <span>{fmt(v, row.unit)}</span>
                         {!isPct && v !== null && prev !== null && (
-                          <span className={`block text-[9px] ${isUp ? "text-positive" : isDown ? "text-negative" : "text-mutedText"}`}>
+                          <span className={`block text-2xs ${isUp ? "text-positive" : isDown ? "text-negative" : "text-mutedText"}`}>
                             {isUp ? "▲" : isDown ? "▼" : ""}
                           </span>
                         )}
@@ -194,7 +194,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
                   <td className="p-3 text-right">
                     {lastVal !== null && yoyVal !== null ? (
                       <span
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold ${
                           lastVal >= yoyVal
                             ? "bg-positive/15 text-positive"
                             : "bg-negative/15 text-negative"
@@ -208,7 +208,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
                         {isPct ? `${lastVal >= yoyVal ? "+" : ""}${(lastVal - yoyVal).toFixed(1)} pts` : growthPct(lastVal, yoyVal)}
                       </span>
                     ) : (
-                      <span className="text-mutedText text-[10px]">—</span>
+                      <span className="text-mutedText text-2xs">—</span>
                     )}
                   </td>
                 </tr>
@@ -218,7 +218,7 @@ export default function QuarterlyResults({ ticker }: QuarterlyResultsProps) {
         </table>
       </div>
 
-      <div className="px-6 py-3 border-t border-border/50 text-[10px] text-mutedText flex items-center gap-1.5">
+      <div className="px-6 py-3 border-t border-border/50 text-2xs text-mutedText flex items-center gap-1.5">
         <span>
           {data.data_source === "nse"
             ? `From the results the company filed with the NSE (${data.consolidated ? "whole group" : "single company"}). Expenses leave out interest and depreciation.`

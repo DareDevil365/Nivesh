@@ -33,7 +33,7 @@ export default function GlossaryTooltip({ term, children }: GlossaryTooltipProps
       {show && (
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-surface border border-border rounded-lg shadow-xl text-xs text-neutralText z-50 pointer-events-none animate-in fade-in">
           <div className="font-heading font-bold text-positive mb-1">{term}</div>
-          <p className="text-[11px] text-mutedText leading-snug">{definition}</p>
+          <p className="text-2xs text-mutedText leading-snug">{definition}</p>
           <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-b-surface" />
         </div>
       )}

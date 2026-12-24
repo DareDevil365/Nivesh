@@ -82,7 +82,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
             Interactive 2-Stage DCF Valuation Model ({ticker})
           </h3>
         </div>
-        <span className="text-xs text-mutedText font-semibold">Institutional Discounted Cash Flow</span>
+        <span className="text-xs text-mutedText font-semibold">Discounted cash flow</span>
       </div>
 
       {/* FCF Assumption Disclaimer */}
@@ -110,7 +110,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
               onChange={(e) => setRevGrowth(Number(e.target.value))}
               className="w-full accent-primary bg-bg cursor-pointer"
             />
-            <p className="text-[10px] text-mutedText mt-1">Expected annual Free Cash Flow growth over next 5 years.</p>
+            <p className="text-2xs text-mutedText mt-1">Expected annual Free Cash Flow growth over next 5 years.</p>
           </div>
 
           <div>
@@ -126,7 +126,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
               onChange={(e) => setDiscountRate(Number(e.target.value))}
               className="w-full accent-secondary bg-bg cursor-pointer"
             />
-            <p className="text-[10px] text-mutedText mt-1">Required rate of return based on cost of equity and debt risk.</p>
+            <p className="text-2xs text-mutedText mt-1">Required rate of return based on cost of equity and debt risk.</p>
           </div>
 
           <div>
@@ -142,13 +142,13 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
               onChange={(e) => setTerminalGrowth(Number(e.target.value))}
               className="w-full accent-primary bg-bg cursor-pointer"
             />
-            <p className="text-[10px] text-mutedText mt-1">Long-term GDP growth cap rate after Year 5.</p>
+            <p className="text-2xs text-mutedText mt-1">Long-term GDP growth cap rate after Year 5.</p>
           </div>
         </div>
 
         {/* Estimated Fair Value Display Box */}
         <div className="p-6 rounded-card bg-bg border border-border flex flex-col items-center justify-center text-center space-y-3">
-          <div className="text-xs uppercase font-semibold text-mutedText tracking-wider">Intrinsic Fair Value / Share</div>
+          <div className="text-xs font-semibold text-mutedText ">Intrinsic Fair Value / Share</div>
           <div className="font-heading font-bold text-3xl text-neutralText">
             ₹{estimatedFairValue.toLocaleString("en-IN")}
           </div>
@@ -163,7 +163,7 @@ export default function DCFCalculator({ currentPrice, ticker }: DCFCalculatorPro
             {isUndervalued ? `Trading at ${discountPct}% Discount (Undervalued)` : `Trading at ${Math.abs(discountPct)}% Premium (Overvalued)`}
           </div>
 
-          <div className="w-full grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-border/50 text-left">
+          <div className="w-full grid grid-cols-2 gap-2 text-2xs pt-2 border-t border-border/50 text-left">
             <div>
               <span className="text-mutedText block">Current Price:</span>
               <span className="font-semibold text-neutralText">₹{currentPrice.toLocaleString("en-IN")}</span>
