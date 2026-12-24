@@ -262,7 +262,7 @@ def analyse(facts: Dict[str, Any], price: Optional[float], issue_size: Optional[
     judged = sum(c["status"] != "unknown" for c in checks)
     return {
         "checks": checks, "good": good, "bad": bad, "judged": judged,
-        "score": round((good - bad) / judged * 100) if judged >= MIN_KNOWN else None,
+        "score": round((good - bad) / len(checks) * 100) if judged >= MIN_KNOWN else None,
         "sales_growth_pct": sales and round(sales, 1), "pe": pe and round(pe, 1), "peer_pe": normal and round(normal, 1),
         "value_crore": value and round(value), "split": split, "peers": peers,
     }

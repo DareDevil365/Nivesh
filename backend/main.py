@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from config import settings
-from routers import companies, screener, watchlist, backtest, behavior, research, signals, market
+from routers import companies, screener, watchlist, backtest, behavior, research, signals, market, record
 from services.price_alerts import start_checking
 from services.warm_up import warm_up
 
@@ -46,6 +46,7 @@ app.include_router(behavior.router)
 app.include_router(research.router)
 app.include_router(signals.router)
 app.include_router(market.router)
+app.include_router(record.router)
 
 @app.get("/")
 @app.get("/api")

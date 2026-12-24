@@ -16,6 +16,7 @@ import {
   Rocket, 
   Menu, 
   Eye,
+  History,
   X 
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ export const Header: React.FC = () => {
     { href: "/screener", label: "Screener", icon: Search, color: "text-positive" },
     { href: "/watchlist", label: "Watchlist", icon: ShieldAlert, color: "text-amber-400" },
     { href: "/backtester", label: "Backtester", icon: BrainCircuit, color: "text-secondary" },
+    { href: "/record", label: "Record", icon: History, color: "text-positive" },
     { href: "/behavior", label: "Behavior", icon: BookOpen, color: "text-purple-400" },
   ];
 

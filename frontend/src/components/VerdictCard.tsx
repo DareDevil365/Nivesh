@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { errorText, rupees } from "@/lib/research";
 
@@ -109,7 +110,7 @@ export default function VerdictCard({ ticker }: { ticker: string }) {
         </section>
       </div>
       {note && <p className="text-xs text-amber-300">{note}</p>}
-      <p className="text-xs text-mutedText">Worked out from reported figures by fixed rules. It is an estimate, and it has not been tested as a way to pick stocks.</p>
+      <p className="text-xs text-mutedText">Worked out from reported figures by fixed rules. It is an estimate, and it has not been tested as a way to pick stocks. The <Link href="/record" className="text-positive hover:underline">record</Link> is measuring it.</p>
     </div>
   );
 }

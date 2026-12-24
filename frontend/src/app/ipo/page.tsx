@@ -94,7 +94,7 @@ export default function IpoPage() {
         <section className="space-y-3">
           <h2 className="font-heading font-bold text-lg text-neutralText">Strongest on the checks first</h2>
           <p className="text-sm text-mutedText max-w-3xl">
-            Ranked by good points minus concerns in each company&apos;s own prospectus. First place means it looks healthiest here, not that its price will rise.
+            Ranked by good points minus concerns in each company&apos;s own prospectus. A figure that could not be confirmed earns nothing, so an IPO with many unknowns ranks lower. First place means it looks healthiest here, not that its price will rise. The <Link href="/record" className="text-positive hover:underline">record</Link> will show whether these scores mean anything.
           </p>
           {ranked.map((i, n) => <IssueCard key={i.symbol} issue={i} rank={n + 1} />)}
         </section>

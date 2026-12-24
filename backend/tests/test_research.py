@@ -47,6 +47,10 @@ class IpoTests(unittest.TestCase):
         self.assertEqual(result["value_crore"], 110)  # 1.1 crore shares at ₹100
         self.assertEqual(result["pe"], 5.5)
 
+    def test_unknown_figures_lower_the_rank(self):
+        full, fewer = self.analyse(), self.analyse(customers={"pct": {}})
+        self.assertLess(fewer["score"], full["score"])
+
     def test_missing_figures_are_not_ranked(self):
         result = self.analyse(years=[], customers={"pct": {}}, contingent_liabilities=None)
         self.assertIsNone(result["score"])

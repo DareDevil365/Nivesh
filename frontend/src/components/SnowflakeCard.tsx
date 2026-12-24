@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, HelpCircle, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { errorText } from "@/lib/research";
@@ -105,6 +106,7 @@ export default function SnowflakeCard({ ticker }: { ticker: string }) {
           </div>
         </div>
       )}
+      <p className="text-xs text-mutedText">The limits are common rules of thumb. Whether a high score leads to better returns is not known yet; the <Link href="/record" className="text-positive hover:underline">record</Link> is measuring it.</p>
     </section>
   );
 }

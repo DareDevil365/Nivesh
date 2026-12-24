@@ -60,6 +60,7 @@
 
 ### 7. Stock Ideas, Sell Signals, Filings & IPOs
 - **Stock ideas (`/ideas`):** Ranks every NSE main-board stock that trades at least ₹5 crore a day by 12-month trend per unit of risk. The page shows the rule's tested record after costs and tax, beside the Nifty 50 and beside holding every eligible stock.
+- **Record (`/record`):** Saves the app's own calls on the day they are made and measures them later against the Nifty 50. It covers the Ideas rule, verdicts, Snowflake and IPO scores, and counts which pages are used. Calls are saved only while the backend runs.
 - **Experts (`/experts`):** Dated brokerage calls, stock and IPO stories and market outlooks from public feeds, with links. Each stock and IPO page shows what concerns it. Gemini collects reasons only on request, with sources, saved answers and a limit of 40 requests a day. Check the terms of Google Search grounding and the feeds before making the site public.
 - **Portfolio (`/portfolio`):** Sell, near-exit and hold signals for the stocks you own, using the same tested rule. Quantities and buy prices stay in the browser.
 - **News & Filings tab:** One timeline per stock, needing no key. It joins NSE filings, company replies to rumours, newspaper feeds and Google News search. Every entry is labelled Official, Reported, Rumour, Company replied, Company called it false, or Other website, and "Load older news" goes back one quarter at a time. Upcoming board meetings, dividends and bonuses are listed beside it. Gemini can explain one filing or summarise the headlines on request.
