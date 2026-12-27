@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Nivesh</title><body style="background:#0B110F;color:#E6EDEA;font-family:system-ui;padding:2rem">Opening…<script>
+var m = location.pathname.match(/\/(stock|ipo)\/([\w&.%-]+)$/), blank = m && { stock: "BLANKCOMPANY", ipo: "BLANKIPO" }[m[1]];
+if (m && m[2] !== blank) fetch("/Nivesh/" + m[1] + "/" + blank + ".html").then(function (r) { return r.text(); }).then(function (t) { document.open(); document.write(t.split(blank).join(m[2])); document.close(); });
+else location.replace("/Nivesh/");
+</script>

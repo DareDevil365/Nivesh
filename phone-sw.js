@@ -1,0 +1,32 @@
+// The phone app keeps all its own files, so it opens without the internet. scripts/build-phone.mjs fills in the two values below.
+// The figures are not kept here but by src/lib/phone.ts, which always asks the database first.
+const APP = "nivesh-app-" + "f0daed1f05f9";
+const FILES = ["_next/static/O_-e7v44pqjAWTO_n6dtC/_buildManifest.js","_next/static/O_-e7v44pqjAWTO_n6dtC/_ssgManifest.js","_next/static/chunks/117-866dd2b8eb55c4d3.js","_next/static/chunks/314-8461a5869c63e7be.js","_next/static/chunks/317-0cdb8e74cab66846.js","_next/static/chunks/408-0643eb50236f3c8a.js","_next/static/chunks/471-3209fae063184d87.js","_next/static/chunks/475-67869191cb71f283.js","_next/static/chunks/565-be1fef821e09cf3f.js","_next/static/chunks/583-bb7850508168d4d8.js","_next/static/chunks/596-412c6ebf3e43301b.js","_next/static/chunks/782-fdad4b07f8c6121f.js","_next/static/chunks/885-b94ddfcfc24e7aa2.js","_next/static/chunks/966-438d16a4003ac3c3.js","_next/static/chunks/972-217472e8e8f24271.js","_next/static/chunks/app/_not-found/page-94016d59eb572680.js","_next/static/chunks/app/backtester/page-3b60a2ce176e484a.js","_next/static/chunks/app/behavior/page-2fd09aacb5993506.js","_next/static/chunks/app/error-243d884a41768118.js","_next/static/chunks/app/experts/page-b18e3851ad008b78.js","_next/static/chunks/app/guide/[topic]/page-7dfc06a262025f9b.js","_next/static/chunks/app/guide/page-7c90970665a0e96b.js","_next/static/chunks/app/ideas/page-32cc5c0d789159c6.js","_next/static/chunks/app/ipo/[symbol]/layout-65d68171798f52dc.js","_next/static/chunks/app/ipo/[symbol]/page-171e5c85f474ab3e.js","_next/static/chunks/app/ipo/page-9d7a285a9a423bb5.js","_next/static/chunks/app/layout-0d93df94c84a2f3c.js","_next/static/chunks/app/leaderboard/page-713af30e33f983bb.js","_next/static/chunks/app/market/group/page-1cbf363d16a7ec32.js","_next/static/chunks/app/market/page-78ca4993a75830b7.js","_next/static/chunks/app/news/page-ea3838f666b1c799.js","_next/static/chunks/app/page-7de4574157a3c929.js","_next/static/chunks/app/portfolio/page-64d6371207d082cf.js","_next/static/chunks/app/record/page-27a010cce4256c60.js","_next/static/chunks/app/screener/page-ec1da7050331ea7e.js","_next/static/chunks/app/settings/page-c3b2b74c9668e97a.js","_next/static/chunks/app/stock/[ticker]/layout-28743d4ada9fdf3b.js","_next/static/chunks/app/stock/[ticker]/page-b83320cc0ceb44e3.js","_next/static/chunks/app/watchlist/page-08aac9758e487ace.js","_next/static/chunks/fd9d1056-4cd85fdde6f21ea2.js","_next/static/chunks/framework-00a8ba1a63cfdc9e.js","_next/static/chunks/main-7e6b982e85ea9cec.js","_next/static/chunks/main-app-565ef327326a659d.js","_next/static/chunks/pages/_app-15e2daefa259f0b5.js","_next/static/chunks/pages/_error-28b803cb2479b966.js","_next/static/chunks/polyfills-42372ed130431b0a.js","_next/static/chunks/webpack-0190db8c407a67ad.js","_next/static/css/2a9ebbb95fa9f194.css","_next/static/media/26d4368bf94c0ec4-s.p.woff2","_next/static/media/2801417b65625cf5-s.p.woff2","_next/static/media/28793f5c5e3d822d-s.woff2","_next/static/media/7b19b489dc6743ba-s.woff2","_next/static/media/b3bf17a9041d9433-s.woff2","_next/static/media/c9c3823090ec8b55-s.woff2","app.webmanifest","apple-icon.png","experts.html","experts.txt","guide.html","guide.txt","guide/alerts.html","guide/alerts.txt","guide/basics.html","guide/basics.txt","guide/built.html","guide/built.txt","guide/business.html","guide/business.txt","guide/checks.html","guide/checks.txt","guide/experts.html","guide/experts.txt","guide/figures.html","guide/figures.txt","guide/ideas.html","guide/ideas.txt","guide/industry.html","guide/industry.txt","guide/ipo.html","guide/ipo.txt","guide/limits.html","guide/limits.txt","guide/market.html","guide/market.txt","guide/news.html","guide/news.txt","guide/owners.html","guide/owners.txt","guide/past.html","guide/past.txt","guide/pe.html","guide/pe.txt","guide/price.html","guide/price.txt","guide/reports.html","guide/reports.txt","guide/sell.html","guide/sell.txt","guide/snowflake.html","guide/snowflake.txt","guide/sources.html","guide/sources.txt","guide/suppliers.html","guide/suppliers.txt","guide/tools.html","guide/tools.txt","guide/use.html","guide/use.txt","guide/words.html","guide/words.txt","icon.png","icons/badge-96.png","icons/icon-192.png","icons/icon-512.png","icons/icon-full-512.png","ideas.html","ideas.txt","index.html","index.txt","ipo.html","ipo.txt","ipo/BLANKIPO.html","ipo/BLANKIPO.txt","market.html","market.txt","market/group.html","market/group.txt","news.html","news.txt","settings.html","settings.txt","stock/BLANKCOMPANY.html","stock/BLANKCOMPANY.txt","watchlist.html","watchlist.txt"];
+const HOME = self.registration.scope; // ends with /
+const BLANKS = { stock: "BLANKCOMPANY", ipo: "BLANKIPO" };
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(APP).then((c) => c.addAll(FILES.map((f) => new Request(HOME + f, { cache: "reload" })))));
+});
+
+// A new version waits until the app is closed, so an open page never loses the files it was made with.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith("nivesh-app-") && n !== APP).map((n) => caches.delete(n)))).then(() => self.clients.claim()));
+});
+
+const saved = (name) => caches.match(HOME + name, { cacheName: APP });
+
+/** All companies use one blank page, which fills itself. The symbol is put in here. */
+async function find(name, isPage) { // some of Next's file names have [brackets], which browsers may write as %5B
+  const exact = (await saved(name)) ?? (await saved(name.replace(/%5B/gi, "[").replace(/%5D/gi, "]"))) ?? (isPage ? await saved(name ? `${name}.html` : "index.html") : undefined);
+  if (exact) return exact;
+  const [, kind, symbol, ending] = name.match(/^(stock|ipo)\/([\w&.%-]+?)(\.txt)?$/) ?? [];
+  const blank = kind && (await saved(`${kind}/${BLANKS[kind]}${ending ?? ".html"}`));
+  return blank && new Response((await blank.text()).replaceAll(BLANKS[kind], symbol), { headers: { "content-type": ending ? "text/plain; charset=utf-8" : "text/html; charset=utf-8" } });
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event, address = request.url.split(/[?#]/)[0];
+  if (request.method !== "GET" || !address.startsWith(HOME)) return;
+  event.respondWith(find(address.slice(HOME.length), request.mode === "navigate").then((file) => file ?? fetch(request)));
+});
